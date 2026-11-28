@@ -87,8 +87,17 @@ export default async function InformePsicologico_Anexo02_Digitalizado(data = {},
     // Datos de evaluación final
     cumplePerfil: data.apto_apto,
     // Flag para OHLA
-    esOhla: Boolean(data.esOhla ?? false)
+    esOhla: Boolean(data.esOhla ?? false),
+    // Flag para PESCO PERÚ S.A.C (se detecta por el nombre de la empresa, sin tildes)
+    esPesco: String(data.empresa ?? "")
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toUpperCase()
+      .includes("PESCO PERU")
   };
+
+  // OHLA y PESCO PERÚ ocultan los mismos valores (Nivel Intelectual y Área Cognitiva)
+  const ocultarValoresCognitivos = datosReales.esOhla || datosReales.esPesco;
 
   // Usar solo datos reales
   // Función para mostrar todo el contenido en MAYÚSCULAS
@@ -695,8 +704,8 @@ export default async function InformePsicologico_Anexo02_Digitalizado(data = {},
     }
   ];
 
-  // Filtrar "Nivel Intelectual" si esOhla es true
-  const resultadosFiltrados = datosFinales.esOhla
+  // Filtrar "Nivel Intelectual" si es OHLA o PESCO PERÚ
+  const resultadosFiltrados = ocultarValoresCognitivos
     ? resultadosEvaluacion.filter(r => r.titulo !== "Nivel Intelectual:")
     : resultadosEvaluacion;
 
@@ -733,8 +742,8 @@ export default async function InformePsicologico_Anexo02_Digitalizado(data = {},
   yPos = dibujarHeaderSeccion("5. CONCLUSIONES", yPos, filaAltura);
 
   // === SUBSECCIÓN: ÁREA COGNITIVA ===
-  // Solo mostrar si NO es OHLA
-  if (!datosFinales.esOhla) {
+  // Solo mostrar si NO es OHLA ni PESCO PERÚ
+  if (!ocultarValoresCognitivos) {
     // Header celeste "Área Cognitiva"
     yPos = dibujarSubHeaderCeleste("Área Cognitiva:", yPos, filaAltura);
 
@@ -744,8 +753,8 @@ export default async function InformePsicologico_Anexo02_Digitalizado(data = {},
   }
 
   // === SUBSECCIÓN: ÁREA EMOCIONAL ===
-  // Si es OHLA, no mostrar el header pero sí el contenido
-  if (!datosFinales.esOhla) {
+  // Si es OHLA o PESCO PERÚ, no mostrar el header pero sí el contenido
+  if (!ocultarValoresCognitivos) {
     // Header celeste "Área Emocional"
     yPos = dibujarSubHeaderCeleste("Área Emocional:", yPos, filaAltura);
   }
