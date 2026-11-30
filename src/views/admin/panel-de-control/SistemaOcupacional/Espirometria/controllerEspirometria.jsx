@@ -11,7 +11,10 @@ import {
 import { formatearFechaCorta } from "../../../../utils/formatDateUtils";
 import { getFetch } from "../../../../utils/apiHelpers";
 import { sellarAuditoria } from "../../../../utils/auditoriaUtils";
-import { camposCuestionarioGeneral } from "../../../../utils/espirometriaCuestionarioUtils";
+import {
+    camposCuestionarioGeneral,
+    RESPUESTAS_OHLA_POR_DEFECTO,
+} from "../../../../utils/espirometriaCuestionarioUtils";
 import {
     guardarRegistro,
     actualizarRegistro,
@@ -19,6 +22,10 @@ import {
 } from "../../../../utils/registroOcupacionalUtils";
 
 const EMPRESA_OHLA = "OBRASCON HUARTE LAIN S.A";
+
+// Ignora tildes, mayúsculas y espacios sobrantes («OBRASCÓN» y «OBRASCON» son la misma empresa)
+const normalizarEmpresa = (empresa) =>
+    (empresa ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toUpperCase();
 
 // nameService del examen (también lo usa Auditoría de Protocolos para abrir el reporte)
 export const TABLA_ESPIROMETRIA = "funcion_abs";
@@ -42,10 +49,15 @@ export const GetInfoServicio = async (nro, set, token, sede) => {
         });
         return;
     }
+    const esEmpresaOhla = normalizarEmpresa(res.empresa) === EMPRESA_OHLA;
     set((prev) => ({
         ...prev,
         norden: res.norden ?? "",
-        esOHLA: res.empresa === EMPRESA_OHLA,
+        // Registro nuevo: OHLA (fijo, con sus respuestas precargadas) para Obrascon; el resto, "Incluye"
+        tieneCuestionarioPlatino: true,
+        esOHLA: esEmpresaOhla,
+        cuestionarioBloqueado: esEmpresaOhla,
+        ...(esEmpresaOhla && RESPUESTAS_OHLA_POR_DEFECTO),
         nombres: res.nombresApellidos ?? "",
         fechaNacimiento: formatearFechaCorta(res.fechaNac ?? ""),
         edad: res.edad ?? "",
@@ -132,7 +144,10 @@ export const GetInfoServicioEditar = async (
         digitalizacion: res.digitalizacion,
 
         // Cuestionario Platino - Espirometría (OHLA)
+        // Los registros anteriores a este campo llegan sin él: sí tenían cuestionario
+        tieneCuestionarioPlatino: res.tieneCuestionarioPlatino ?? true,
         esOHLA: res.esOHLA,
+        cuestionarioBloqueado: false,
         ohlaCirugiaPulmonToraxAbdomen: res.ohlaCirugiaPulmonToraxAbdomen ?? null,
         ohlaInfartoCorazon: res.ohlaInfartoCorazon ?? null,
         ohlaDesprendimientoRetina: res.ohlaDesprendimientoRetina ?? null,
@@ -178,7 +193,14 @@ const construirBase = (form) => ({
     doctorAsignado: form.user_doctorAsignado,
     doctorExtra: form.user_doctorExtra,
 
+    tieneCuestionarioPlatino: form.tieneCuestionarioPlatino,
     esOHLA: form.esOHLA,
+    // Sin cuestionario no se envían sus respuestas (no se muestran)
+    ...(form.tieneCuestionarioPlatino && construirCuestionario(form)),
+});
+
+// ===== Mapeo: respuestas del Cuestionario Platino =====
+const construirCuestionario = (form) => ({
     ohlaCirugiaPulmonToraxAbdomen: form.ohlaCirugiaPulmonToraxAbdomen,
     ohlaInfartoCorazon: form.ohlaInfartoCorazon,
     ohlaDesprendimientoRetina: form.ohlaDesprendimientoRetina,

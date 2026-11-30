@@ -227,9 +227,19 @@ export const datosDeclaracionJuradaParaReporte = async (reporte, nOrden, token, 
   return existeDeclaracionJurada(declaracion) ? { declaracionJuradaSalud: declaracion } : {};
 };
 
-// Datos de cabecera (sede y color) que el endpoint de la declaración no trae, para imprimirla como hoja suelta en
-// Folio: salen del reporte de Antecedentes Patológicos. Si no responde, la hoja se imprime sin ellos.
-export const datosCabeceraDeclaracionJurada = async (nOrden, token, signal) => {
+// Une las firmas y huellas (`digitalizacion`) de la declaración con las del reporte de Antecedentes Patológicos: manda
+// la imagen de la declaración y las que no traiga (la lista puede venir ausente o incompleta) salen del reporte.
+export const combinarDigitalizacion = (deDeclaracion, deReporte) => {
+  const porNombre = new Map();
+  [...(deReporte ?? []), ...(deDeclaracion ?? [])].forEach((item) => {
+    if (item?.url) porNombre.set(item.nombreDigitalizacion, item);
+  });
+  return [...porNombre.values()];
+};
+
+// Datos que el endpoint de la declaración no trae, para imprimirla como hoja suelta en Folio: cabecera (sede y color)
+// y firmas/huella salen del reporte de Antecedentes Patológicos. Si no responde, la hoja se imprime sin ellos.
+export const datosComplementariosDeclaracionJurada = async (nOrden, token, signal) => {
   try {
     const reporte = await getFetch(
       `/api/v01/ct/antecedentesPatologicos/obtenerReporteAntecedentesPatologicos?nOrden=${nOrden}&nameService=antecedentes_patologicos&esJasper=true`,
@@ -237,10 +247,12 @@ export const datosCabeceraDeclaracionJurada = async (nOrden, token, signal) => {
       signal
     );
     return Object.fromEntries(
-      ["sede", "codigoColor", "textoColor"].filter((campo) => reporte?.[campo]).map((campo) => [campo, reporte[campo]])
+      ["sede", "codigoColor", "textoColor", "digitalizacion"]
+        .filter((campo) => reporte?.[campo])
+        .map((campo) => [campo, reporte[campo]])
     );
   } catch (error) {
-    if (error?.name !== "AbortError") console.error("No se pudo cargar la cabecera de la Declaración Jurada:", error);
+    if (error?.name !== "AbortError") console.error("No se pudieron cargar la cabecera y las firmas de la Declaración Jurada:", error);
     return {};
   }
 };
