@@ -7,7 +7,31 @@ export const EMPRESA_LA_ARENA = 'LA ARENA S.A.';
 // Examen médico fijo de este formulario
 export const EXAMEN_ANUAL = 'ANUAL';
 
-export const esEmpresaLaArena = (nombre) => (nombre ?? '').toUpperCase().includes(EMPRESA_LA_ARENA);
+// Tipo de examen que corresponde a cada protocolo, según el inicio de su nombre (cubre las variantes
+// "BASICO ADMINISTRATIVO / OPERATIVO / OPERATIVO + OPERADOR"). Los nombres son los del catálogo de
+// exámenes. Los protocolos que no están aquí (TEMPORAL, VISITA, ...) no cambian el examen.
+const EXAMEN_POR_PROTOCOLO = [
+  ['BRIGADISTAS', 'ANUAL'],
+  ['INGRESO', 'PRE-OCUPACIONAL'],
+  ['PERIODICO', 'ANUAL'],
+  ['REINCORPORACION', 'REINCORPORACION'],
+  ['RETIRO', 'RETIRO'],
+];
+
+const normalizar = (texto) =>
+  String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .trim()
+    .toUpperCase();
+
+// Examen que lleva el protocolo, o null si no tiene uno asignado
+export const examenDeProtocolo = (protocolo) => {
+  const nombre = normalizar(protocolo);
+  return EXAMEN_POR_PROTOCOLO.find(([prefijo]) => nombre.startsWith(prefijo))?.[1] ?? null;
+};
+
+export const esEmpresaLaArena =(nombre) => (nombre ?? '').toUpperCase().includes(EMPRESA_LA_ARENA);
 
 // Exámenes adicionales (campos del DTO): este formulario no los muestra, siempre van sin marcar
 const EXAMENES_ADICIONALES = [

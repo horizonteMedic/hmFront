@@ -43,6 +43,7 @@ import {
   EMPRESA_LA_ARENA,
   esEmpresaLaArena,
   EXAMEN_ANUAL,
+  examenDeProtocolo,
   FECHA_APERTURA_VALIDA,
   VALORES_OCULTOS,
 } from './constantes.js';
@@ -481,7 +482,7 @@ const AperturaExamenesLaArena = ({ listas, DNIG, selectedSede, token, userlogued
               name="protocolo"
               value={datos.protocolo}
               onChange={(v) => setCampo('protocolo', v)}
-              onSelect={(o) => setCampo('protocolo', o.mensaje)}
+              onSelect={(o) => setDatos((d) => ({ ...d, protocolo: o.mensaje, nomExamen: examenDeProtocolo(o.mensaje) ?? d.nomExamen }))}
               options={protocolos}
               placeholder="Click para ver la lista o escribe para buscar..."
               mostrarTodo
