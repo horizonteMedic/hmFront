@@ -1,7 +1,7 @@
 import jsPDF from "jspdf";
 import { getFetch, getFetchPdf } from "../../utils/apiHelpers";
 import { reportesMap } from "./reportesMap";
-import { datosCabeceraDeclaracionJurada, datosDeclaracionJuradaParaReporte, TABLA_DECLARACION_JURADA_SALUD } from "../../utils/declaracionJuradaSaludUtils";
+import { combinarDigitalizacion, datosComplementariosDeclaracionJurada, datosDeclaracionJuradaParaReporte, TABLA_DECLARACION_JURADA_SALUD } from "../../utils/declaracionJuradaSaludUtils";
 import { PDFDocument } from "pdf-lib";
 // import * as pdfjsLib from "pdfjs-dist";
 // import pdfjsWorker from "pdfjs-dist/build/pdf.worker.mjs?url";
@@ -173,9 +173,14 @@ export default async function FolioJasper(nro, token, ListaExamenes = [], onProg
                 if (examen.tabla === "antecedentes_patologicos") {
                     data = { ...data, ...(await datosDeclaracionJuradaParaReporte(data, nro, token, signal)) };
                 }
-                // Declaración Jurada de Salud como hoja suelta: sede y color de la cabecera salen de Antecedentes
+                // Declaración Jurada de Salud como hoja suelta: cabecera, firma y huella salen de Antecedentes
                 if (examen.tabla === TABLA_DECLARACION_JURADA_SALUD) {
-                    data = { ...data, ...(await datosCabeceraDeclaracionJurada(nro, token, signal)) };
+                    const complemento = await datosComplementariosDeclaracionJurada(nro, token, signal);
+                    data = {
+                        ...data,
+                        ...complemento,
+                        digitalizacion: combinarDigitalizacion(data.digitalizacion, complemento.digitalizacion),
+                    };
                 }
                 // El catálogo puede fijar el formato, en lugar del que indique el backend
                 if (examen.nameJasper) {

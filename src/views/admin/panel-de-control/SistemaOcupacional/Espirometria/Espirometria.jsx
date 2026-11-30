@@ -7,6 +7,7 @@ import {
     InputTextArea,
     InputsBooleanRadioGroup,
     InputsRadioGroup,
+    InputsSegmentedControl,
     CIE10List,
 } from "../../../../components/reusableComponents/ResusableComponents";
 import SectionFieldset from "../../../../components/reusableComponents/SectionFieldset";
@@ -36,6 +37,7 @@ import {
     CRITERIOS_PROFESIONAL,
     CUESTIONARIO_GENERAL_INICIAL,
     PREGUNTAS_ENTREVISTADOS_GENERAL,
+    RESPUESTAS_OHLA_POR_DEFECTO,
 } from "../../../../utils/espirometriaCuestionarioUtils";
 
 const tabla = TABLA_ESPIROMETRIA;
@@ -57,6 +59,12 @@ const CAMPOS_EDITABLES = [
     "nombre_doctorAsignado",
     "user_doctorExtra",
     "nombre_doctorExtra",
+];
+
+const OPCIONES_CUESTIONARIO = [
+    { label: "OHLA", value: "OHLA" },
+    { label: "Incluye", value: "INCLUYE" },
+    { label: "No incluye", value: "NO_INCLUYE" },
 ];
 
 // Con `nOrdenInicial` el formulario va incrustado (p. ej. Auditoría de Protocolos): carga esa orden al abrir,
@@ -121,7 +129,10 @@ export default function Espirometria({ nOrdenInicial, onGuardado }) {
         nomenclatura: "ESPIROMETRIA",
 
         // Cuestionario Platino - Espirometría (OHLA)
+        tieneCuestionarioPlatino: true,
         esOHLA: false,
+        // Control de UI: registro nuevo de una empresa con formato OHLA obligatorio
+        cuestionarioBloqueado: false,
         ohlaCirugiaPulmonToraxAbdomen: null,
         ohlaInfartoCorazon: null,
         ohlaDesprendimientoRetina: null,
@@ -199,6 +210,20 @@ export default function Espirometria({ nOrdenInicial, onGuardado }) {
 
     const handleEdit = () => {
         UpdateDataService(form, token, userlogued, alRegistrar, tabla, datosFooter);
+    };
+
+    // El selector se guarda en dos booleanos: `tieneCuestionarioPlatino` (incluye o no) y `esOHLA` (variante OHLA)
+    const opcionCuestionario = !form.tieneCuestionarioPlatino
+        ? "NO_INCLUYE"
+        : form.esOHLA ? "OHLA" : "INCLUYE";
+
+    const handleOpcionCuestionario = (opcion) => {
+        setForm((prev) => ({
+            ...prev,
+            tieneCuestionarioPlatino: opcion !== "NO_INCLUYE",
+            esOHLA: opcion === "OHLA",
+            ...(opcion === "OHLA" ? RESPUESTAS_OHLA_POR_DEFECTO : {}),
+        }));
     };
 
     // Incrustado: abre la orden recibida (datos del paciente si aún no hay espirometría; si ya existe, sus resultados)
@@ -289,60 +314,45 @@ export default function Espirometria({ nOrdenInicial, onGuardado }) {
                     disabled
                     labelWidth="120px"
                 />
-                <div>
-                    <InputCheckbox
-                        label={<span className="text-red-500">No Pasó Examen</span>}
-                        name="pasoExamen"
-                        checked={form.pasoExamen}
-                        disabled={camposDeshabilitados}
-                        onChange={(e) => {
-                            setForm((prev) => ({
-                                ...prev,
-                                fvc: e.target.checked ? "N/A" : "",
-                                fev1: e.target.checked ? "N/A" : "",
-                                fev1_fvc: e.target.checked ? "N/A" : "",
-                                fef: e.target.checked ? "N/A" : "",
-                                interpretacion: e.target.checked
-                                    ? "NO SE REALIZÓ ESPIROMETRÍA"
-                                    : "",
-                            }));
-                            handleCheckBoxChange(e);
-                        }}
-                    />
-                    <InputCheckbox
-                        label="Es OHLA"
-                        name="esOHLA"
-                        checked={form.esOHLA}
-                        disabled={camposDeshabilitados}
-                        onChange={(e) => {
-                            const checked = e.target.checked;
-                            setForm((prev) => ({
-                                ...prev,
-                                esOHLA: checked,
-                                ...(checked ? {
-                                    ohlaCirugiaPulmonToraxAbdomen: false,
-                                    ohlaInfartoCorazon: false,
-                                    ohlaDesprendimientoRetina: false,
-                                    ohlaHospitalizadoCorazon: false,
-                                    ohlaMedicamentoTuberculosis: false,
-                                    ohlaEmbarazada: false,
-                                    ohlaInfeccionRespiratoria: false,
-                                    ohlaUsoMedicamentoRespiracion: false,
-                                    ohlaFumoCigarro: false,
-                                    ohlaFumoCigarroCuantos: "",
-                                    ohlaEjercicioFisico: false,
-                                    ohlaResultadoPrueba: "COMPLETA",
-                                } : {}),
-                            }));
-                        }}
+                {/* Segunda fila: opciones del examen a la izquierda y archivos a la derecha */}
+                <div className="lg:col-span-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
+                        <InputsSegmentedControl
+                            label="Cuestionario Platino"
+                            name="cuestionarioPlatino"
+                            labelWidth="120px"
+                            value={opcionCuestionario}
+                            options={OPCIONES_CUESTIONARIO}
+                            onChange={handleOpcionCuestionario}
+                            disabled={camposDeshabilitados || form.cuestionarioBloqueado}
+                        />
+                        <InputCheckbox
+                            label={<span className="text-red-500">No Pasó Examen</span>}
+                            name="pasoExamen"
+                            checked={form.pasoExamen}
+                            disabled={camposDeshabilitados}
+                            onChange={(e) => {
+                                setForm((prev) => ({
+                                    ...prev,
+                                    fvc: e.target.checked ? "N/A" : "",
+                                    fev1: e.target.checked ? "N/A" : "",
+                                    fev1_fvc: e.target.checked ? "N/A" : "",
+                                    fef: e.target.checked ? "N/A" : "",
+                                    interpretacion: e.target.checked
+                                        ? "NO SE REALIZÓ ESPIROMETRÍA"
+                                        : "",
+                                }));
+                                handleCheckBoxChange(e);
+                            }}
+                        />
+                    </div>
+
+                    <ButtonsPDF
+                        {...form.SubirDoc ? { handleSave: () => { handleSubirArchivo(form, selectedSede, userlogued, token) } } : {}}
+                        {...form.SubirDoc ? { handleRead: () => { ReadArchivosForm(form, setVisualerOpen, token) } } : {}}
+                        handleMasivo={() => { handleSubirArchivoMasivo(form, selectedSede, userlogued, token) }}
                     />
                 </div>
-
-                <ButtonsPDF
-                    {...form.SubirDoc ? { handleSave: () => { handleSubirArchivo(form, selectedSede, userlogued, token) } } : {}}
-                    {...form.SubirDoc ? { handleRead: () => { ReadArchivosForm(form, setVisualerOpen, token) } } : {}}
-                    handleMasivo={() => { handleSubirArchivoMasivo(form, selectedSede, userlogued, token) }}
-                />
             </SectionFieldset>
 
             <DatosPersonalesLaborales form={form} />
@@ -441,6 +451,7 @@ export default function Espirometria({ nOrdenInicial, onGuardado }) {
                 </div>
             </SectionFieldset>
 
+            {form.tieneCuestionarioPlatino && (
             <SectionFieldset legend="Cuestionario Platino - Espirometría" className="grid grid-cols-1 xl:grid-cols-2 gap-x-6 gap-y-4">
                 <SectionFieldset legend="Preguntas de Exclusión para la Espirometría" className="flex flex-col gap-x-4 gap-y-3">
 
@@ -647,6 +658,7 @@ export default function Espirometria({ nOrdenInicial, onGuardado }) {
 
                 </SectionFieldset>
             </SectionFieldset>
+            )}
 
             <SectionFieldset legend="Asignación de Médico">
                 <EmpleadoComboBox

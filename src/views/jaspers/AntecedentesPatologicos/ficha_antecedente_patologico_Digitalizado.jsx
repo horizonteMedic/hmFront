@@ -5,7 +5,7 @@ import CabeceraLogo from '../components/CabeceraLogo.jsx';
 import footerTR from '../components/footerTR.jsx';
 import { getSignCompressed } from "../../utils/helpers.js";
 import { dnicompletarConCeros } from "../../utils/functionUtils.js";
-import { esEmpresaMarsa } from "../../utils/declaracionJuradaSaludUtils.js";
+import { combinarDigitalizacion, esEmpresaMarsa } from "../../utils/declaracionJuradaSaludUtils.js";
 import DeclaracionJuradaSalud_MARSA from "../DeclaracionJuradaSalud/DeclaracionJuradaSalud_MARSA.jsx";
 
 export default async function ficha_antecedente_patologico_Digitalizado(data = {}, docExistente = null) {
@@ -1658,8 +1658,8 @@ export default async function ficha_antecedente_patologico_Digitalizado(data = {
         fechaExamen: datosFinales.fechaExamen,
         codigoColor: datosFinales.codigoColor,
         textoColor: datosFinales.textoColor,
-        // Firma y huella son del trabajador: si la declaración no las trae se usan las del reporte
-        digitalizacion: declaracion.digitalizacion?.length ? declaracion.digitalizacion : data.digitalizacion,
+        // Firma y huella son del trabajador: las que la declaración no traiga se toman del reporte
+        digitalizacion: combinarDigitalizacion(declaracion.digitalizacion, data.digitalizacion),
       },
       doc,
       numeroPagina + 1
