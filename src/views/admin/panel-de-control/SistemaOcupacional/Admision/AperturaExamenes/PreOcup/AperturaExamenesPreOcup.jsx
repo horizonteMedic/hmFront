@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { format } from 'date-fns';
@@ -50,6 +50,16 @@ const aOpciones = (lista) => (Array.isArray(lista) ? lista : []).map((o) => ({ v
 const enfocar = (id) => document.getElementById(id)?.focus();
 const noHacerNada = () => {};
 
+const normalizar = (texto) => String(texto ?? '').trim().toUpperCase();
+
+// Mensaje de error si lo escrito en un campo con lista no coincide con ninguna de sus opciones ('' si es válido
+// o está vacío: lo vacío ya lo cubre "Campo obligatorio"). Sin lista cargada no se valida, para no bloquear.
+const errorSiNoEstaEnLista = (valor, lista, nombre) => {
+  const buscado = normalizar(valor);
+  if (!buscado || lista.length === 0) return '';
+  return lista.some((o) => normalizar(o.mensaje) === buscado) ? '' : `${nombre} no válida: elija una de la lista`;
+};
+
 // Apertura de exámenes ocupacionales (PreOcupacional)
 const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued, ChangeDNI, tienePermisoEnVista }) => {
   const { EmpresasMulti, ContrataMulti, MedicosMulti, CargosMulti, AreaMulti, ExamenMulti, ExplotacionMulti, MineralMulti, AlturaMulti, FormaPago, ListAuth } = listas;
@@ -62,6 +72,7 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [modal, setModal] = useState(null); // 'empresa' | 'contrata' | 'masiva' | 'preCarga' | 'reportePacientes' | 'reportePacientes2' | 'contabilidad'
   const [opcionesPreCarga, setOpcionesPreCarga] = useState([]);
+  const [agregadas, setAgregadas] = useState({ empresas: [], contratas: [] }); // creadas desde los modales: aún no están en la lista del backend
   const [cargaId, setCargaId] = useState(0); // cambia cada vez que se carga una historia de la tabla (aunque sea la misma)
 
   // Resumen de pacientes completados / faltantes del día elegido
@@ -69,6 +80,12 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
   const [resumen, setResumen] = useState({ completos: '—', faltantes: '—' });
 
   // Una historia cargada desde la tabla queda bloqueada hasta "Habilitar edición"; al cargar otra se vuelve a bloquear
+  // Listas contra las que se validan Empresa y Contrata: las del backend + las recién creadas desde los modales
+  const listaEmpresas = useMemo(() => [...(Array.isArray(EmpresasMulti) ? EmpresasMulti : []), ...agregadas.empresas], [EmpresasMulti, agregadas.empresas]);
+  const listaContratas = useMemo(() => [...(Array.isArray(ContrataMulti) ? ContrataMulti : []), ...agregadas.contratas], [ContrataMulti, agregadas.contratas]);
+  const errorEmpresa = errorSiNoEstaEnLista(datos.razonEmpresa, listaEmpresas, 'Empresa');
+  const errorContrata = errorSiNoEstaEnLista(datos.razonContrata, listaContratas, 'Contrata');
+
   const { edicionHabilitada, habilitarEdicion, camposDeshabilitados, isFieldEdited, revertField, revertFields } = useRegistroEditable(datos, setDatos, {
     tieneRegistro: datos.tieneRegistro,
     camposEditables: CAMPOS_EDITABLES,
@@ -267,6 +284,11 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
       setMostrarErrores(true);
       return Swal.fire('Error', `Faltan completar: ${faltantes.join(', ')}`, 'error');
     }
+    const noValidas = [errorEmpresa && 'Empresa', errorContrata && 'Contrata'].filter(Boolean);
+    if (noValidas.length > 0) {
+      setMostrarErrores(true);
+      return Swal.fire('Error', `${noValidas.join(' y ')}: debe elegir una de la lista (no se permiten valores que no estén registrados)`, 'error');
+    }
     if (!FECHA_APERTURA_VALIDA.test(datos.fechaAperturaPo)) {
       setMostrarErrores(true);
       return Swal.fire('Error', 'La fecha de apertura debe tener el formato DD/MM/AAAA', 'error');
@@ -419,12 +441,13 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
               value={datos.razonEmpresa}
               onChange={(v) => setCampo('razonEmpresa', v)}
               onSelect={(o) => setDatos((d) => ({ ...d, razonEmpresa: o.mensaje, rucEmpresa: o.rucEmpresa }))}
-              options={EmpresasMulti}
+              options={listaEmpresas}
               placeholder="Escribe para buscar empresa..."
               nextFocusId="razonContrata"
               disabled={camposDeshabilitados}
               labelWidth={LABEL}
               {...requerido('razonEmpresa')}
+              error={requerido('razonEmpresa').error || errorEmpresa}
               edited={isFieldEdited('razonEmpresa')}
               onRevert={() => revertFields(['razonEmpresa', 'rucEmpresa'])}
             >
@@ -439,12 +462,13 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
               value={datos.razonContrata}
               onChange={(v) => setCampo('razonContrata', v)}
               onSelect={(o) => setCampo('razonContrata', o.mensaje)}
-              options={ContrataMulti}
+              options={listaContratas}
               placeholder="Escribe para buscar contrata..."
               nextFocusId="n_medico"
               disabled={camposDeshabilitados}
               labelWidth={LABEL}
               {...requerido('razonContrata')}
+              error={requerido('razonContrata').error || errorContrata}
               {...revertible('razonContrata')}
             >
               <button type="button" onClick={() => setModal('contrata')} disabled={camposDeshabilitados} className={`${BOTON} bg-green-600 hover:bg-green-500`}>
@@ -777,7 +801,10 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
           Swal={Swal}
           Get={getFetch}
           token={token}
-          GetRazonS={(e) => setDatos((d) => ({ ...d, razonEmpresa: e.razonEmpresa, rucEmpresa: e.rucEmpresa }))}
+          GetRazonS={(e) => {
+            setAgregadas((a) => ({ ...a, empresas: [...a.empresas, { id: `nueva-${e.razonEmpresa}`, mensaje: e.razonEmpresa, rucEmpresa: e.rucEmpresa }] }));
+            setDatos((d) => ({ ...d, razonEmpresa: e.razonEmpresa, rucEmpresa: e.rucEmpresa }));
+          }}
         />
       )}
       {modal === 'contrata' && (
@@ -788,7 +815,10 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
           Swal={Swal}
           Get={getFetch}
           token={token}
-          GetRazonS={(nombre) => setCampo('razonContrata', nombre)}
+          GetRazonS={(nombre) => {
+            setAgregadas((a) => ({ ...a, contratas: [...a.contratas, { id: `nueva-${nombre}`, mensaje: nombre }] }));
+            setCampo('razonContrata', nombre);
+          }}
         />
       )}
       {modal === 'masiva' && (
