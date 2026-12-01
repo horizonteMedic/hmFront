@@ -1,3 +1,19 @@
+// Respuestas que se precargan al marcar el cuestionario OHLA
+export const RESPUESTAS_OHLA_POR_DEFECTO = {
+  ohlaCirugiaPulmonToraxAbdomen: false,
+  ohlaInfartoCorazon: false,
+  ohlaDesprendimientoRetina: false,
+  ohlaHospitalizadoCorazon: false,
+  ohlaMedicamentoTuberculosis: false,
+  ohlaEmbarazada: false,
+  ohlaInfeccionRespiratoria: false,
+  ohlaUsoMedicamentoRespiracion: false,
+  ohlaFumoCigarro: false,
+  ohlaFumoCigarroCuantos: "",
+  ohlaEjercicioFisico: false,
+  ohlaResultadoPrueba: "COMPLETA",
+};
+
 // Cuadro «Para ser llenado por el profesional que realiza la prueba» (ítems 6–16 del formato en papel).
 export const CRITERIOS_PROFESIONAL = [
   { numero: 6, campo: "exclHemoptisis", texto: "HEMOPTISIS" },
