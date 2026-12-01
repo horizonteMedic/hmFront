@@ -52,10 +52,13 @@ const noHacerNada = () => {};
 
 const normalizar = (texto) => String(texto ?? '').trim().toUpperCase();
 
-// Mensaje de error si lo escrito en un campo con lista no coincide con ninguna de sus opciones ('' si es válido
-// o está vacío: lo vacío ya lo cubre "Campo obligatorio"). Sin lista cargada no se valida, para no bloquear.
+// Mensaje de error si lo escrito en un campo con lista tiene espacios al inicio o al final, o no coincide con
+// ninguna de sus opciones ('' si es válido o está vacío: lo vacío ya lo cubre "Campo obligatorio").
+// Sin lista cargada no se valida la coincidencia, para no bloquear.
 const errorSiNoEstaEnLista = (valor, lista, nombre) => {
-  const buscado = normalizar(valor);
+  const texto = String(valor ?? '');
+  if (texto !== texto.trim()) return `${nombre} no válida: no debe tener espacios al inicio ni al final`;
+  const buscado = normalizar(texto);
   if (!buscado || lista.length === 0) return '';
   return lista.some((o) => normalizar(o.mensaje) === buscado) ? '' : `${nombre} no válida: elija una de la lista`;
 };
@@ -284,19 +287,22 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
       setMostrarErrores(true);
       return Swal.fire('Error', `Faltan completar: ${faltantes.join(', ')}`, 'error');
     }
-    const noValidas = [errorEmpresa && 'Empresa', errorContrata && 'Contrata'].filter(Boolean);
-    if (noValidas.length > 0) {
+    const erroresLista = [errorEmpresa, errorContrata].filter(Boolean);
+    if (erroresLista.length > 0) {
       setMostrarErrores(true);
-      return Swal.fire('Error', `${noValidas.join(' y ')}: debe elegir una de la lista (no se permiten valores que no estén registrados)`, 'error');
+      return Swal.fire({ icon: 'error', title: 'Error', html: erroresLista.join('<br>') });
     }
     if (!FECHA_APERTURA_VALIDA.test(datos.fechaAperturaPo)) {
       setMostrarErrores(true);
       return Swal.fire('Error', 'La fecha de apertura debe tener el formato DD/MM/AAAA', 'error');
     }
 
+    // Precaución: aunque la validación ya los rechaza, Empresa y Contrata viajan sin espacios en los extremos
+    const envio = { ...datos, razonEmpresa: datos.razonEmpresa.trim(), razonContrata: datos.razonContrata.trim() };
+
     mostrarCargando();
     try {
-      const res = await SubmitHistoriaC({ ...datos, user_registro: userlogued }, selectedSede, token, tipoOperacion);
+      const res = await SubmitHistoriaC({ ...envio, user_registro: userlogued }, selectedSede, token, tipoOperacion);
       if (!res?.id) {
         return Swal.fire(
           'Error',
@@ -312,7 +318,7 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
         hc: {
           n_orden: res.id,
           nomExamen: datos.nomExamen,
-          razonEmpresa: datos.razonEmpresa,
+          razonEmpresa: envio.razonEmpresa,
           n_psicosen: datos.n_psicosen,
           n_testaltura: datos.n_testaltura,
           nombres: `${datos.apellidos} ${datos.nombres}`.trim(),
