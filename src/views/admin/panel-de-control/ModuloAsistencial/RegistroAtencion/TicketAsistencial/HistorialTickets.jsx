@@ -35,7 +35,7 @@ export default function HistorialTickets({ tickets, seleccionadoId, contextoActu
             </div>
 
             <p className="px-[12px] pt-[8px] text-lg text-gray-500">
-                Seleccione uno para completar Empresa, Cargo y Área.
+                Seleccione uno para completar Empresa, Cargo, Área y Motivo de atención.
             </p>
 
             <ul className="m-0 max-h-[260px] list-none space-y-1 overflow-y-auto p-[8px]">
@@ -46,6 +46,7 @@ export default function HistorialTickets({ tickets, seleccionadoId, contextoActu
                         `Empresa: ${t.empresa || "—"}`,
                         `Cargo: ${t.cargo || "—"}`,
                         `Área: ${t.area || "—"}`,
+                        `Motivo: ${t.motivoAtencion || "—"}`,
                     ].join("\n");
 
                     return (

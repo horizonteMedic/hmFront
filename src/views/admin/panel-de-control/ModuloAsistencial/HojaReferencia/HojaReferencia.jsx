@@ -21,6 +21,7 @@ import {
   ESPECIALIDADES,
   ObtenerCatalogos,
   SubmitDataService,
+  TIPOS_REFERENCIA,
   VerifyTR,
 } from "./controllerHojaReferencia";
 
@@ -35,6 +36,7 @@ const CAMPOS_EDITABLES = [
   "motivoReferencia",
   "especialidad",
   "condicion",
+  "tipoReferencia",
   "relacionPertenencias",
   "user_medicoFirma",
   "nombre_medico",
@@ -100,6 +102,7 @@ export default function HojaReferencia() {
     motivoReferencia: "",
     especialidad: "",
     condicion: "",
+    tipoReferencia: "",
     relacionPertenencias: "",
 
     // Persona que indica el traslado: por defecto el usuario de la sesión
@@ -203,6 +206,7 @@ export default function HojaReferencia() {
   const opcionesArea = opcionesDe(catalogos?.areasAtencion ?? [], form.areaAtencion);
   const opcionesCondicion = opcionesDe(catalogos?.condiciones ?? [], form.condicion);
   const opcionesEspecialidad = opcionesDe(ESPECIALIDADES, form.especialidad);
+  const opcionesTipoReferencia = opcionesDe(TIPOS_REFERENCIA, form.tipoReferencia);
 
   // Props comunes de los campos propios (bloqueo general + resaltado/revert por campo).
   const editable = (campo) => ({
@@ -347,6 +351,17 @@ export default function HojaReferencia() {
           labelWidth="120px"
           required
           {...editable("condicion")}
+        />
+        <SelectField
+          label="Tipo de Referencia"
+          name="tipoReferencia"
+          value={form.tipoReferencia ?? ""}
+          onChange={handleChangeSimple}
+          options={opcionesTipoReferencia}
+          inline
+          labelWidth="120px"
+          required
+          {...editable("tipoReferencia")}
         />
         <InputTextArea
           label="Relación de Pertenencias del Paciente"

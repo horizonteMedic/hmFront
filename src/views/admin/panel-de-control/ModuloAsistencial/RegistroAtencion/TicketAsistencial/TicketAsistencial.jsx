@@ -42,6 +42,12 @@ const AUTORIZADO_POR = [
     { value: "OTROS", label: "OTROS" },
 ];
 
+const MOTIVOS_ATENCION = [
+    { value: "AMBULATORIO", label: "AMBULATORIO" },
+    { value: "PERSONAL DE VISITA", label: "PERSONAL DE VISITA" },
+    { value: "EMERGENCIA", label: "EMERGENCIA" },
+];
+
 // Cortes de edad (años cumplidos) para marcar ADULTO / ADULTO MAYOR según el paciente cargado.
 const EDAD_ADULTO = 18;
 const EDAD_ADULTO_MAYOR = 60;
@@ -410,6 +416,7 @@ export default function TicketAsistencial({ pacienteReciente = null, onPacienteR
 
         cargo: "",
         area: "",
+        motivoAtencion: "",
         metodoPago: "",
         autorizadoPor: "",
 
@@ -483,18 +490,28 @@ export default function TicketAsistencial({ pacienteReciente = null, onPacienteR
         if (req === historialReq.current) setHistorial(lista);
     };
 
-    // Elegir un ticket anterior completa Empresa / Cargo / Área con los datos con que se registró.
-    // Es una elección explícita, así que reemplaza lo escrito; un dato que ese ticket no tenía queda
-    // vacío en lugar de arrastrar el del ticket elegido antes.
+    // Elegir un ticket anterior completa Empresa / Cargo / Área / Motivo de atención con los datos con
+    // que se registró. Es una elección explícita, así que reemplaza lo escrito; un dato que ese ticket
+    // no tenía queda vacío en lugar de arrastrar el del ticket elegido antes. Un motivo que ya no esté
+    // entre las opciones (ticket antiguo o valor desconocido) tampoco se copia: el select quedaría
+    // en blanco con un valor inválido.
     const handleSeleccionarTicketHistorial = (ticket) => {
+        const motivoAtencion = MOTIVOS_ATENCION.some((m) => m.value === ticket.motivoAtencion)
+            ? ticket.motivoAtencion
+            : "";
         setTicketHistorialId(ticket.id);
         setForm((f) => ({
             ...f,
             empresa: ticket.empresa ?? "",
             cargo: ticket.cargo ?? "",
             area: ticket.area ?? "",
+            motivoAtencion,
         }));
-        if (ticket.empresa) setErrors((prev) => ({ ...prev, empresa: undefined }));
+        setErrors((prev) => ({
+            ...prev,
+            ...(ticket.empresa && { empresa: undefined }),
+            ...(motivoAtencion && { motivoAtencion: undefined }),
+        }));
     };
 
     // Cambiar el tipo de documento invalida cualquier dato ya cargado/tipeado, así que el
@@ -752,6 +769,7 @@ export default function TicketAsistencial({ pacienteReciente = null, onPacienteR
     const validateForm = () => {
         const next = {};
         if (!form.empresa?.trim()) next.empresa = "La empresa es obligatoria.";
+        if (!form.motivoAtencion) next.motivoAtencion = "Debe seleccionar el motivo de atención.";
         if (!esArena) {
             if (!form.metodoPago) next.metodoPago = "El método de pago es obligatorio.";
             if (!form.autorizadoPor) next.autorizadoPor = "Debe seleccionar quién autoriza el ticket.";
@@ -804,6 +822,7 @@ export default function TicketAsistencial({ pacienteReciente = null, onPacienteR
             empresa: form.empresa || null,
             cargo: form.cargo?.trim() || null,
             area: form.area?.trim() || null,
+            motivoAtencion: form.motivoAtencion,
             codigoVendedor: !esArena && form.codVendedor ? Number(form.codVendedor) : null,
             autoriza: !esArena && form.autorizadoPor ? form.autorizadoPor : null,
             contenidos: esArena
@@ -1075,6 +1094,20 @@ export default function TicketAsistencial({ pacienteReciente = null, onPacienteR
                     value={form.area}
                     labelWidth="120px"
                     onChange={handleChange}
+                />
+                <SelectField
+                    label="Motivo de atención"
+                    name="motivoAtencion"
+                    value={form.motivoAtencion ?? ""}
+                    onChange={(e) => {
+                        handleChangeSimple(e);
+                        setErrors((prev) => ({ ...prev, motivoAtencion: undefined }));
+                    }}
+                    options={MOTIVOS_ATENCION}
+                    inline
+                    labelWidth="120px"
+                    required
+                    error={errors.motivoAtencion}
                 />
                 {!esArena && (
                     <>
