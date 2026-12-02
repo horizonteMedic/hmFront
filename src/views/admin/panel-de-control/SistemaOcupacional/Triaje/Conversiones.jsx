@@ -291,7 +291,7 @@ export const GetSat = async (event, triaje, set) => {
         //     await Swal.fire('HIPOXIA LEVE','Ingrese otro dato por favor.','error')
         //     return
         // } 
-        else if (Saturacion >= 90 && Saturacion <= 100) {
+        else if (Saturacion >= 85 && Saturacion <= 100) {
             set(d => ({ ...d, diagnostico: (d.diagnostico || '') + '- SATURACIÓN DE OXIGENO: NORMAL.' + "\n" }))
         } else if (Saturacion >= 101) {
             set(d => ({ ...d, sat02: '' }))

@@ -211,7 +211,7 @@ export const handleSubmit = async (
         await Swal.fire('Error', 'No se permite este dato en Frecuencia Cardiaca', 'error');
         return;
     }
-    if (form.sat02 < 92 || form.sat02 > 100) {
+    if (form.sat02 < 85 || form.sat02 > 100) {
         await Swal.fire('Error', 'No se permite este dato en Sat02', 'error');
         return;
     }
