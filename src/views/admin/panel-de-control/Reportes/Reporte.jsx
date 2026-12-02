@@ -121,13 +121,13 @@ const HistorialPaciente = () => {
   const filteredData = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
     if (term.length < 3) return data;
-    if (!isNaN(term[0])) {
-      return data.filter(item => String(item.dni ?? '').includes(term));
-    }
+    // El documento puede ser DNI, carnet de extranjería, pasaporte, etc. (con letras y números),
+    // por eso se busca en el documento y en el nombre a la vez.
     return data.filter(item => {
+      const documento = String(item.dni ?? '').toLowerCase();
       const nombres = typeof item.nombres === 'string' ? item.nombres.toLowerCase() : '';
       const apellidos = typeof item.apellidos === 'string' ? item.apellidos.toLowerCase() : '';
-      return `${nombres} ${apellidos}`.includes(term) || `${apellidos} ${nombres}`.includes(term);
+      return documento.includes(term) || `${nombres} ${apellidos}`.includes(term) || `${apellidos} ${nombres}`.includes(term);
     });
   }, [data, searchTerm]);
 
@@ -310,8 +310,10 @@ const HistorialPaciente = () => {
             label="Buscar"
             name="buscarPaciente"
             labelWidth="70px"
-            className="w-full md:max-w-md"
-            placeholder={cargandoSedes ? 'Esperando carga de sedes…' : 'DNI o nombre (mín. 3 caracteres)'}
+            className="w-full md:max-w-3xl md:flex-1"
+            inputClassName="!py-2 text-[1.15em]"
+            labelClassName="text-[1.15em]"
+            placeholder={cargandoSedes ? 'Esperando carga de sedes…' : 'DNI, carnet de extranjería u otro documento, o nombre (mín. 3 caracteres)'}
             disabled={cargandoSedes}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
