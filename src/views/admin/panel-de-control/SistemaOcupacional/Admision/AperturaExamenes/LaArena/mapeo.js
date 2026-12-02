@@ -1,4 +1,4 @@
-import { aFechaDMA, crearDatosIniciales, EXAMEN_ANUAL, hoyDMA } from './constantes.js';
+import { aFechaDMA, crearDatosIniciales, examenDeProtocolo, EXAMEN_ANUAL, hoyDMA } from './constantes.js';
 import { documentoDesdeBackend } from '../../../../../../utils/documentoPaciente';
 
 // Capa de mapeo entre el backend y el formulario. Las claves del usuario que registra cambian según el
@@ -36,11 +36,11 @@ export const historiaAFormulario = (res) => ({
 
 // Datos de la última historia del paciente (IMPORTAR): se copia todo menos lo que identifica a la historia
 // vieja (N° de historia y pre-carga) y la fecha de apertura, que vuelve a ser hoy. La historia importada
-// siempre es nueva, así que el examen es el fijo de este formulario.
+// siempre es nueva, así que el examen es el de su protocolo (o, sin uno asignado, el ANUAL por defecto).
 export const importadoAFormulario = (actual, importado) => ({
   ...actual,
   ...importado,
-  nomExamen: EXAMEN_ANUAL,
+  nomExamen: examenDeProtocolo(importado.protocolo) ?? EXAMEN_ANUAL,
   n_orden: actual.n_orden,
   idPreNorden: actual.idPreNorden,
   fechaAperturaPo: hoyDMA(),
@@ -63,5 +63,5 @@ export const preCargaAFormulario = (actual, item, paciente) => ({
   nomEx: item.nomEx,
   mineralPo: item.mineral,
   alturaPo: item.altura,
-  nomExamen: EXAMEN_ANUAL,
+  nomExamen: examenDeProtocolo(item.protocolo) ?? EXAMEN_ANUAL,
 });

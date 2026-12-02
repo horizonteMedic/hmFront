@@ -17,10 +17,11 @@ const MARGEN_FILA = 6;
 const ALTO_MAXIMO_FILA = 409; // máximo que permite Excel
 const CARACTERES_POR_UNIDAD = 1.1;
 
-// Todas las medicinas de la atención en una sola celda, una por línea: "LORATADINA 10 MG x3".
+// Todas las medicinas de la atención en una sola celda, una por línea: "LORATADINA 10 MG x3 (cada 8 h)"
+// (la cantidad y la indicación solo salen si vienen).
 const textoMedicinas = (medicinas) =>
     (Array.isArray(medicinas) ? medicinas : [])
-        .map(({ nombre, cantidad }) => (cantidad == null ? nombre : `${nombre} x${cantidad}`))
+        .map(({ nombre, cantidad, indicacion }) => `${nombre}${cantidad == null ? "" : ` x${cantidad}`}${indicacion ? ` (${indicacion})` : ""}`)
         .join("\n");
 
 const columnas = [
@@ -41,7 +42,6 @@ const columnas = [
     { key: "tipoDiagnostico", label: "Tipo de diagnóstico", width: 20 },
     { key: "cie10", label: "CIE10", width: 14 },
     { key: "diagnosticoCie10", label: "Diagnóstico CIE10", width: 44 },
-    { key: "diagnosticoAsistencial", label: "Diagnóstico asistencial", width: 32 },
     { key: "clasificacion", label: "Clasificación", width: 14 },
     { key: "destino", label: "Destino", width: 20 },
     { key: "tratamiento", label: "Tratamiento", width: 30 },

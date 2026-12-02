@@ -91,20 +91,23 @@ export const auditoriaFromRegistro = (registro) => ({
   fechaActualizacion: fechaHoraISO(registro.fechaActualizacion),
 });
 
-// Diagnóstico y Tratamiento son obligatorios en las Historias Clínicas asistenciales (Adulto Mayor, Mujer y
-// Varón Adulto). Devuelve { campo: mensaje } de los que faltan ({} si están completos).
+// Tipo de diagnóstico, Diagnóstico y Tratamiento son obligatorios en las Historias Clínicas asistenciales (Adulto
+// Mayor, Mujer y Varón Adulto). Devuelve { campo: mensaje } de los que faltan ({} si están completos).
 export const erroresDiagnosticoTratamiento = (form) => {
   const errores = {};
+  if (!form.tipoDiagnostico) errores.tipoDiagnostico = "Debe seleccionar el tipo de diagnóstico.";
   if (!String(form.diagnostico ?? "").trim()) errores.diagnostico = "El diagnóstico es obligatorio.";
   if (!String(form.tratamiento ?? "").trim()) errores.tratamiento = "El tratamiento es obligatorio.";
   return errores;
 };
 
-// Mensaje del guardado cuando falta alguno de los dos (o null si están completos).
+// Mensaje del guardado cuando falta alguno de los tres (o null si están completos).
 export const mensajeDiagnosticoTratamiento = (form) => {
-  const nombres = { diagnostico: "Diagnóstico", tratamiento: "Tratamiento" };
+  const nombres = { tipoDiagnostico: "Tipo de diagnóstico", diagnostico: "Diagnóstico", tratamiento: "Tratamiento" };
   const faltan = Object.keys(erroresDiagnosticoTratamiento(form)).map((campo) => nombres[campo]);
-  return faltan.length ? `Debe completar los campos obligatorios: ${faltan.join(" y ")}.` : null;
+  if (!faltan.length) return null;
+  const lista = faltan.length > 1 ? `${faltan.slice(0, -1).join(", ")} y ${faltan[faltan.length - 1]}` : faltan[0];
+  return `Debe completar los campos obligatorios: ${lista}.`;
 };
 
 // Fecha de una vacuna (Inmunizaciones de las Historias Clínicas): no puede ser posterior a hoy. `fecha` viene de un
@@ -132,6 +135,19 @@ export const RANGO_EDAD_HC = {
   adultoMayor: { min: 60, destino: "la historia clínica del adulto mayor" },
   mujerVaronAdulto: { min: 18, max: 59, destino: "la historia clínica del varón o mujer adulto" },
 };
+
+// Opciones del select "Tipo de diagnóstico" (campo tipoDiagnostico) de las Historias Clínicas del adulto,
+// del varón o mujer adulto y del adulto mayor.
+export const TIPOS_DIAGNOSTICO = [
+  "ACCIDENTE COMUN",
+  "CONTROL",
+  "ENFERMEDAD COMUN",
+  "EVENTO CRITICO DE SUEÑO",
+  "OTROS",
+  "REINCORPORACION LABORAL",
+  "ACCIDENTE DEPORTIVO",
+  "ACCIDENTE DE TRABAJO",
+].map((tipo) => ({ value: tipo, label: tipo }));
 
 // Opciones para un modal de SweetAlert2 con `input: "radio"` y botón Cancelar: Enter sin ninguna opción marcada
 // CANCELA, en vez de «confirmar» (por defecto el foco abre sobre el botón de confirmar y Enter solo mostraba el aviso

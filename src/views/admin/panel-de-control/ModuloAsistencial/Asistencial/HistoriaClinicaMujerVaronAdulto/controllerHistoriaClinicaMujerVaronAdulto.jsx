@@ -156,6 +156,7 @@ const resolverMedico = (doctorAsignado, listaEmpleados, prev) => {
 const formFromHistoriaPropia = (data, today) => ({
     id: data.id ?? null,
     fecha_apertura_hcl: data.fechaApertura ?? today,
+    tipoDiagnostico: data.tipoDiagnostico ?? "",
     nombre_padre: data.nombrePadre ?? "",
     nombre_madre: data.nombreMadre ?? "",
     localidad: data.localidad ?? "",
@@ -349,6 +350,7 @@ const construirBody = (form) => ({
     pacienteId: form.pacienteId ?? null,
     numeroTicket: form.n_hcl ? Number(form.n_hcl) : null,
     fechaApertura: form.fecha_apertura_hcl,
+    tipoDiagnostico: form.tipoDiagnostico || null,
     nombrePadre: form.nombre_padre ?? "",
     nombreMadre: form.nombre_madre ?? "",
     localidad: form.localidad ?? "",

@@ -54,6 +54,9 @@ export const ESPECIALIDADES = [
     "UROLOGÍA",
 ];
 
+// Opciones del select "Tipo de Referencia" (campo tipoReferencia, obligatorio).
+export const TIPOS_REFERENCIA = ["AMBULATORIA", "ASISTIDA"];
+
 const texto = (valor) => String(valor ?? "").trim();
 const numeroATexto = (valor) => (valor === null || valor === undefined ? "" : String(valor));
 const numeroONull = (valor) => {
@@ -140,6 +143,7 @@ const formFromReferencia = (data, catalogos) => ({
     motivoReferencia: texto(data.motivoReferencia),
     especialidad: opcionCanonica(data.especialidad, ESPECIALIDADES),
     condicion: opcionCanonica(data.condicion, catalogos?.condiciones ?? []),
+    tipoReferencia: opcionCanonica(data.tipoReferencia, TIPOS_REFERENCIA),
     relacionPertenencias: texto(data.relacionPertenencias),
 });
 
@@ -196,6 +200,7 @@ const construirBody = (form) => ({
     motivoReferencia: texto(form.motivoReferencia),
     especialidad: texto(form.especialidad),
     condicion: texto(form.condicion),
+    tipoReferencia: texto(form.tipoReferencia),
     relacionPertenencias: texto(form.relacionPertenencias),
     // Va el username del empleado (p. ej. "jrojas"), no su nombre.
     personaIndicaTraslado: texto(form.user_medicoFirma),
@@ -207,6 +212,7 @@ const validarReferencia = (form) => {
     if (!texto(form.establecimientoDestino)) return "Indique el establecimiento de destino.";
     if (!texto(form.motivoReferencia)) return "Indique el motivo de la referencia.";
     if (!texto(form.condicion)) return "Seleccione la condición del paciente.";
+    if (!texto(form.tipoReferencia)) return "Seleccione el tipo de referencia.";
     return null;
 };
 

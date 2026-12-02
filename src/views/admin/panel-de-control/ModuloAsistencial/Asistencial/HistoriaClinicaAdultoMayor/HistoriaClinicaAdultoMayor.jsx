@@ -12,6 +12,7 @@ import SearchButton from "../../../../../components/reusableComponents/SearchBut
 import CIE10List from "../../../../../components/reusableComponents/CIE10List";
 import RevertButton from "../../../../../components/reusableComponents/RevertButton";
 import EmpleadoComboBox from "../../../../../components/reusableComponents/EmpleadoComboBox";
+import { SelectField } from "../../../../../components/reusableComponents/InputSelect";
 import BotonesForm from "../../../../../components/templates/BotonesForm";
 import { DatosPersonalesLaborales } from "../../../../../components/templates/Templates";
 import { useSessionData } from "../../../../../hooks/useSessionData";
@@ -21,6 +22,7 @@ import { useEsSedeLaArena, useFormLaArena } from "../../../../../hooks/useLaAren
 import { getToday, getFechaHoraActual } from "../../../../../utils/helpers";
 import {
   RANGO_EDAD_HC,
+  TIPOS_DIAGNOSTICO,
   avisarFechaVacunaFutura,
   erroresDiagnosticoTratamiento,
   esFechaFutura,
@@ -45,6 +47,7 @@ import { RECETA_ESTADO_INICIAL } from "../Receta/controllerReceta";
 // solo lectura, y las vacunas nuevas son un borrador de filas: ninguno entra aquí.
 const CAMPOS_EDITABLES = [
   "fecha_apertura_hcl",
+  "tipoDiagnostico",
   "religion",
   "raza",
   "procedencia",
@@ -176,6 +179,7 @@ export default function HistoriaClinicaAdultoMayor() {
     ticketImprimir: "",
     numeroHistoriaClinica: "",
     fecha_apertura_hcl: today,
+    tipoDiagnostico: "",
     // Cliente La Arena: lo define la sede seleccionada (LARE, desde que se abre el formulario) o el ticket buscado
     // (esArena, se carga al buscarlo); `form.esArena` ya viene resuelto con ambos (useFormLaArena). Habilita Receta,
     // Descanso Médico, Informe de Accidente y Resumen Asistencial (solo UI, no se envía a la Historia Clínica).
@@ -516,6 +520,20 @@ export default function HistoriaClinicaAdultoMayor() {
           name="numeroHistoriaClinica"
           value={form.numeroHistoriaClinica}
           disabled
+          labelWidth="120px"
+        />
+        <SelectField
+          label="Tipo Diagnóstico"
+          name="tipoDiagnostico"
+          value={form.tipoDiagnostico ?? ""}
+          onChange={handleChangeSimple}
+          options={TIPOS_DIAGNOSTICO}
+          inline
+          required
+          error={errores.tipoDiagnostico}
+          disabled={camposDeshabilitados}
+          edited={isFieldEdited("tipoDiagnostico")}
+          onRevert={() => revertField("tipoDiagnostico")}
           labelWidth="120px"
         />
       </SectionFieldset>

@@ -10,11 +10,13 @@ import AuditoriaRegistro from "../../../../../components/reusableComponents/Audi
 import AvisoError from "../../../../../components/reusableComponents/AvisoError";
 import CIE10List from "../../../../../components/reusableComponents/CIE10List";
 import RevertButton from "../../../../../components/reusableComponents/RevertButton";
+import { SelectField } from "../../../../../components/reusableComponents/InputSelect";
 import BotonesForm from "../../../../../components/templates/BotonesForm";
 import { useSessionData } from "../../../../../hooks/useSessionData";
 import { getToday, getFechaHoraActual } from "../../../../../utils/helpers";
 import {
   RANGO_EDAD_HC,
+  TIPOS_DIAGNOSTICO,
   avisarFechaVacunaFutura,
   erroresDiagnosticoTratamiento,
   esFechaFutura,
@@ -40,6 +42,7 @@ import EmpleadoComboBox from "../../../../../components/reusableComponents/Emple
 // Los checkboxes (sustancias/vigilancia/antecedentes) no soportan edited/onRevert.
 const CAMPOS_EDITABLES = [
   "fecha_apertura_hcl",
+  "tipoDiagnostico",
   "nombre_padre",
   "nombre_madre",
   "localidad",
@@ -97,6 +100,7 @@ export default function HistoriaClinicaMujerVaronAdulto() {
     ticketImprimir: "",
     numeroHistoriaClinica: "",
     fecha_apertura_hcl: today,
+    tipoDiagnostico: "",
     // Cliente La Arena: lo define la sede seleccionada (LARE, desde que se abre el formulario) o el ticket buscado
     // (esArena, se carga al buscarlo); `form.esArena` ya viene resuelto con ambos (useFormLaArena). Habilita Receta,
     // Descanso Médico, Informe de Accidente y Resumen Asistencial (solo UI, no se envía a la Historia Clínica).
@@ -351,6 +355,20 @@ export default function HistoriaClinicaMujerVaronAdulto() {
           disabled={camposDeshabilitados}
           edited={isFieldEdited("fecha_apertura_hcl")}
           onRevert={() => revertField("fecha_apertura_hcl")}
+          labelWidth="120px"
+        />
+        <SelectField
+          label="Tipo Diagnóstico"
+          name="tipoDiagnostico"
+          value={form.tipoDiagnostico ?? ""}
+          onChange={handleChangeSimple}
+          options={TIPOS_DIAGNOSTICO}
+          inline
+          required
+          error={errores.tipoDiagnostico}
+          disabled={camposDeshabilitados}
+          edited={isFieldEdited("tipoDiagnostico")}
+          onRevert={() => revertField("tipoDiagnostico")}
           labelWidth="120px"
         />
       </SectionFieldset>
