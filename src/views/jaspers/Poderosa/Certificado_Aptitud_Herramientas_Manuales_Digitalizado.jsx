@@ -49,7 +49,7 @@ export default async function Certificado_Aptitud_Herramientas_Manuales_Digitali
     resultadoEvaluacion: data.noApto ? "noApto" :
       data.aptoRestriccion ? "aptoRestriccion" :
         data.aptoTemporal ? "aptoTemporal" :
-          data.apto ? "apto" : "apto",
+          data.apto ? "apto" : "noApto",
     // Datos para observaciones
     observaciones: data.observacion || data.observaciones || "",
     // Datos para fechas
