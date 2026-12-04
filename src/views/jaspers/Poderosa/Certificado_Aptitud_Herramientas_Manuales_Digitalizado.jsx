@@ -468,10 +468,13 @@ export default async function Certificado_Aptitud_Herramientas_Manuales_Digitali
   doc.text(datosFinales.fechaExamen || "", tablaInicioX + 30, yTexto4 + 1);
 
   // Fecha Caducidad
-  doc.setFont("helvetica", "bold").setFontSize(8);
-  doc.text("Fecha Caducidad :", tablaInicioX + (tablaAncho / 2) + 2, yTexto4 + 1);
-  doc.setFont("helvetica", "normal").setFontSize(8);
-  doc.text(datosFinales.fechaCaducidad || "", tablaInicioX + (tablaAncho / 2) + 35, yTexto4 + 1);
+  if (datosFinales.resultadoEvaluacion != "noApto") {
+    doc.setFont("helvetica", "bold").setFontSize(8);
+    doc.text("Fecha Caducidad :", tablaInicioX + (tablaAncho / 2) + 2, yTexto4 + 1);
+    doc.setFont("helvetica", "normal").setFontSize(8);
+    doc.text(datosFinales.fechaCaducidad || "", tablaInicioX + (tablaAncho / 2) + 35, yTexto4 + 1);
+  }
+
 
   // === SECCIÓN DE FIRMAS ===
   const yFirmas = yPos; // Continuar directamente desde la sección anterior
