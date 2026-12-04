@@ -36,12 +36,8 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
   const [selectorSubida, setSelectorSubida] = useState(null);
   // Mientras se consulta la lista de archivos se muestra un skeleton en la columna Archivos
   const [cargandoArchivos, setCargandoArchivos] = useState(true);
-  // Historias clínicas cuya lista de archivos está desplegada completa (por defecto se muestran 5)
-  const [archivosExpandidos, setArchivosExpandidos] = useState({});
-  const ARCHIVOS_VISIBLES = 5;
   // Alto mínimo de la celda de archivos, medido en filas de archivo
   const FILAS_MINIMAS = 1;
-  const alternarArchivos = (hc) => setArchivosExpandidos(prev => ({ ...prev, [hc]: !prev[hc] }));
 
   const [correosPendientesYEnviados, setCorreosPendientesYEnviados] = useState([])
 
@@ -456,9 +452,7 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
                             <div className="flex flex-col gap-1.5">
                               {(() => {
                                 const archivos = (Array.isArray(read[dataItem.historiaClinica]) ? read[dataItem.historiaClinica] : []).filter(tipoDeArchivo);
-                                const expandido = !!archivosExpandidos[dataItem.historiaClinica];
-                                const visibles = expandido ? archivos : archivos.slice(0, ARCHIVOS_VISIBLES);
-                                const ocultos = archivos.length - ARCHIVOS_VISIBLES;
+                                const visibles = archivos;
                                 // Fila con la misma altura que un archivo (borde + padding + una línea de texto).
                                 // Se usa para el skeleton y para rellenar hasta FILAS_MINIMAS, así la fila de la
                                 // tabla no cambia de alto entre "cargando", "sin archivos" y pocos archivos.
@@ -529,15 +523,6 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
                                 );
                               })}
                                     {relleno(visibles.length)}
-                                    {ocultos > 0 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => alternarArchivos(dataItem.historiaClinica)}
-                                        className="self-start rounded px-1.5 py-0.5 font-semibold text-blue-600 hover:bg-blue-50 hover:underline"
-                                      >
-                                        {expandido ? 'Ver menos' : `Ver más (${ocultos})`}
-                                      </button>
-                                    )}
                                   </>
                                 );
                               })()}
