@@ -1,5 +1,6 @@
 import Swal from "sweetalert2";
 import { getFetch } from "../../getFetch/getFetch";
+import { elegirNordenHistorial } from "../../../../utils/historialNordenUtils";
 import { URLAzure } from "../../../../config/config";
 import { sellarAuditoria } from "../../../../utils/auditoriaUtils";
 import { convertirGenero } from "../../../../utils/helpers";
@@ -19,6 +20,8 @@ const obtenerReporteUrl =
   "/api/v01/ct/cuestionarioNordico/obtenerReporteCuestionarioNordico";
 const registrarUrl =
   "/api/v01/ct/cuestionarioNordico/registrarActualizarCuestionarioNordico";
+const obtenerHistorialUrl =
+  "/api/v01/ct/cuestionarioNordico/obtenerHistorialCuestionarioNordico";
 const existenciaUrl = "/api/v01/ct/consentDigit/existenciaExamenes";
 const infoPacienteUrl = "/api/v01/ct/infoPersonalPaciente/busquedaPorFiltros";
 
@@ -75,17 +78,32 @@ export const VerifyTR = async (nro, tabla, token, set, sede) => {
     return;
   }
   if (res.id === 0) {
-    GetInfoPac(nro, set, token, sede);
+    const cargado = await GetInfoPac(nro, set, token, sede);
+    if (!cargado) return;
+    // Registro nuevo: se ofrece copiar las respuestas de un N° de orden anterior del paciente (después de
+    // las validaciones y de cargar los datos del paciente actual).
+    const { norden: nordenAnterior } = await elegirNordenHistorial({
+      url: obtenerHistorialUrl,
+      norden: nro,
+      token,
+    });
+    if (!nordenAnterior) return;
+    Loading("Cargando datos del N° de orden anterior");
+    const copiado = await GetInfoServicioDesdeHistorial(nordenAnterior, tabla, set, token);
+    Swal.close();
+    if (!copiado) {
+      await Swal.fire("Aviso", "No se pudo traer la información del N° de orden anterior.", "warning");
+    }
   } else {
     GetInfoCuestionarioNordic(nro, tabla, set, token);
   }
 };
 
 // ===== Mapeo: Registro nuevo (datos del paciente) =====
-export const GetInfoPac = (nro, set, token, sede) => {
+export const GetInfoPac = (nro, set, token, sede) =>
   getFetch(`${infoPacienteUrl}?nOrden=${nro}&nomSede=${sede}`, token)
     .then((res) => {
-      if (!res || res.error) return;
+      if (!res || res.error) return false;
       set((prev) => ({
         ...prev,
         ...res,
@@ -109,10 +127,30 @@ export const GetInfoPac = (nro, set, token, sede) => {
         cargoDesempenar: res.cargo ?? "",
         tieneRegistro: false,
       }));
+      return true;
     })
     .finally(() => {
       Swal.close();
     });
+
+// ===== Copia desde un N° de orden anterior =====
+// Solo las respuestas del cuestionario (las mismas que se guardan, ver construirBase): no se copian datos del
+// paciente, edad, firma, fecha ni auditoría. Devuelve si se pudo copiar.
+export const GetInfoServicioDesdeHistorial = async (nordenAnterior, tabla, set, token) => {
+  try {
+    const res = await getFetch(`${obtenerReporteUrl}?nOrden=${nordenAnterior}&nameService=${tabla}`, token);
+    if (!res || res.error || !res.norden) return false;
+    // eslint-disable-next-line no-unused-vars
+    const { codigoCuestionario, norden, edad, fechaCuestionario, usuarioFirma, ...respuestas } = construirBase(res);
+    const soloDefinidas = Object.fromEntries(
+      Object.entries(respuestas).filter(([, valor]) => valor !== undefined)
+    );
+    set((prev) => ({ ...prev, ...soloDefinidas }));
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
 };
 
 // ===== Mapeo: Edición (registro existente) =====

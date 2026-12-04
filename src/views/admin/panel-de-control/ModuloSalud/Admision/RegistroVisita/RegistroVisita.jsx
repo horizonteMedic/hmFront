@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faRotateRight, faUserPlus } from "@fortawesome/free-solid-svg-icons";
+import { faPrint, faRotateRight, faUserPlus } from "@fortawesome/free-solid-svg-icons";
 import SectionFieldset from "../../../../../components/reusableComponents/SectionFieldset";
 import Ticket from "../../../../../jaspers/Ticket/Ticket";
+import { impresionDirectaDisponible, imprimirPrueba } from "../../../../../jaspers/Ticket/impresionDirecta/impresionDirecta";
 import { LoadingDefault } from "../../../../../utils/functionUtils";
 import { useAuthStore } from "../../../../../../store/auth";
 import useCampaniaActiva from "../../utils/useCampaniaActiva";
@@ -81,7 +82,17 @@ export default function RegistroVisita({ pacienteActivo, onAutoRegistrado, onVis
             await Ticket({ datos });
         } catch (error) {
             console.error(error);
-            Swal.fire("Error", "No se pudo generar el ticket de la visita", "error");
+            Swal.fire("Error", error.mensajeUsuario ?? "No se pudo generar el ticket de la visita", "error");
+        }
+    };
+
+    // Sticker de prueba: en Android sirve además para autorizar la impresora USB la primera vez
+    const probarImpresora = async () => {
+        try {
+            await imprimirPrueba();
+        } catch (error) {
+            console.error(error);
+            Swal.fire("Error", error.mensajeUsuario ?? "No se pudo imprimir el sticker de prueba", "error");
         }
     };
 
@@ -186,6 +197,15 @@ export default function RegistroVisita({ pacienteActivo, onAutoRegistrado, onVis
                     </div>
 
                     <div className="flex flex-wrap gap-2">
+                        {impresionDirectaDisponible() && (
+                            <button
+                                type="button"
+                                onClick={probarImpresora}
+                                className="flex items-center gap-2 rounded border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                            >
+                                <FontAwesomeIcon icon={faPrint} /> Probar impresora
+                            </button>
+                        )}
                         {Object.entries(REPORTES).map(([clave, { etiqueta, icono }]) => (
                             <button
                                 key={clave}

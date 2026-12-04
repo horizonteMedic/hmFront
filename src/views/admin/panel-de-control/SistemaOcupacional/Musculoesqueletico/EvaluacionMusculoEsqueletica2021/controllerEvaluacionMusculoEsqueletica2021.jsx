@@ -8,12 +8,15 @@ import {
   actualizarRegistro,
   validarSede,
 } from "../../../../../utils/registroOcupacionalUtils";
+import { elegirNordenHistorial } from "../../../../../utils/historialNordenUtils";
 import { esEmpresaMarsa } from "../../../../../utils/declaracionJuradaSaludUtils";
 import { MARSA_MSK_INICIAL } from "./SeccionMarsa2021";
 
 //===============Zona Modificación===============
 const obtenerReporteUrl =
   "/api/v01/ct/evaluacionMusculoEsqueletica/obtenerReporteEvaluacionMusculoEsqueletica2021";
+const obtenerHistorialUrl =
+  "/api/v01/ct/evaluacionMusculoEsqueletica/obtenerHistorialEvaluacionMusculoEsqueletica2021";
 const registrarUrl =
   "/api/v01/ct/evaluacionMusculoEsqueletica/registrarActualizarEvaluacionMusculoEsqueletica2021";
 
@@ -63,6 +66,167 @@ const leerAdicionalMarsa = (adicional) =>
     Object.entries(MARSA_MSK_INICIAL).map(([campo, inicial]) => [campo, adicional?.[campo] ?? inicial])
   );
 
+// Campos del examen (todo lo que NO es dato del paciente, firma ni auditoría). Lo usan la carga de un registro
+// existente y la copia desde un N° de orden anterior (ver VerifyTR).
+const mapExamenMusculoEsqueletico = (res) => ({
+  // PARTE 1: APTITUD ESPALDA
+  flexFuerzaAbdomen: res.aptitudEspaldaAbdomen ?? "",
+  cadera: res.aptitudEspaldaCadera ?? "",
+  muslo: res.aptitudEspaldaMuslo ?? "",
+  abdomenLateralI: res.aptitudEspaldaAbdomenL ?? "",
+  totalAptitudEspalda: res.totalPuntosAptitudEspalda ?? "",
+  observacionesAptitudEspalda: res.observacionAptitudEspalda ?? "",
+
+  // PARTE 1: RANGOS ARTICULARES
+  abduccionHombro180: res.rangosArticularesAbduccion180 ?? "",
+  abduccionHombro60: res.rangosArticularesAbduccion60 ?? "",
+  rotacionExterna90: res.rangosArticularesRotacion90 ?? "",
+  rotacionExternaHombroInterna:
+    res.rangosArticularesRotacionInterna ?? "",
+  totalRangosArticulares: res.totalPuntosRangosArticulares ?? "",
+  observacionesRangosArticulares:
+    res.observacionRangosArticulares ?? "",
+
+  // Campos de dolor contra resistencia
+  dolorAbduccionHombro180: leerBoolSINO(
+    res,
+    "rangosArticularesAbduccion180"
+  ),
+
+  dolorAbduccionHombro60: leerBoolSINO(
+    res,
+    "rangosArticularesAbduccion60"
+  ),
+  dolorRotacionExterna90: leerBoolSINO(
+    res,
+    "rangosArticularesRotacion90"
+  ),
+  dolorRotacionExternaHombroInterna: leerBoolSINO(
+    res,
+    "rangosArticularesRotacionInterna"
+  ),
+
+  // PARTE 2: COLUMNA VERTEBRAL
+  desviacionEje: leerBoolSINO(res, "columnaVertebralDesviacion"),
+  testAdams: leerBoolPOSITIVO(res, "columnaVertebralAdams"),
+  dandy: leerBoolPOSITIVO(res, "columnaVertebralDandy"),
+  lasegue: leerBoolPOSITIVO(res, "columnaVertebralLasegue"),
+  contracturaMuscular: leerBoolSINO(res, "columnaVertebralContractura"),
+  cicatrizPostOperatoria: leerBoolSINO(res, "columnaVertebralCicatriz"),
+  desviacionEjeDescripcion:
+    res.columnaVertebralDesviacionDescripcion ?? "",
+  testAdamsDescripcion: res.columnaVertebralAdamsDescripcion ?? "",
+  dandyDescripcion: res.columnaVertebralDandyDescripcion ?? "",
+  lasegueDescripcion: res.columnaVertebralLasegueDescripcion ?? "",
+  contracturaMuscularDescripcion:
+    res.columnaVertebralContracturaDescripcion ?? "",
+  cicatrizPostOperatoriaDescripcion:
+    res.columnaVertebralCicatrizDescripcion ?? "",
+
+  // PARTE 2: TESTS
+  testJobeDerecha: leerBoolSINO(res, "testJobederecha"),
+  testJobeIzquierda: leerBoolSINO(res, "testJobeizquierda"),
+  testPatteDerecha: leerBoolSINO(res, "testPateDerecha"),
+  testPatteIzquierda: leerBoolSINO(res, "testPateIzquierda"),
+  testGerberDerecha: leerBoolSINO(res, "testGerberDerecha"),
+  testGerberIzquierda: leerBoolSINO(res, "testGerberIzquierda"),
+  palmUpTestDerecha: leerBoolSINO(res, "testPulmDerecha"),
+  palmUpTestIzquierda: leerBoolSINO(res, "testPulmIzquierda"),
+  epicondilitisDerecha: leerBoolSINO(res, "epiconDilitisDerecha"),
+  epicondilitisIzquierda: leerBoolSINO(res, "epiconDilitisizquierda"),
+  epitrocleitisDerecha: leerBoolSINO(res, "epitroCleitisDerecha"),
+  epitrocleitisIzquierda: leerBoolSINO(res, "epitroCleitisIzquierda"),
+  phalenDerecha: leerBoolSINO(res, "phalenDerecha"),
+  phalenIzquierda: leerBoolSINO(res, "phalenIzquierda"),
+  phalenInvertidoDerecha: leerBoolSINO(res, "phalenInvertidoDerecha"),
+  phalenInvertidoIzquierda: leerBoolSINO(
+    res,
+    "phalenInvertidoIzquierda"
+  ),
+
+  // PARTE 3: MANIOBRAS DE DESCARTE
+  tinnelDerecha: leerBoolSINO(res, "tinnelDerecha"),
+  tinnelIzquierda: leerBoolSINO(res, "tinnelIzquierda"),
+  finkelsTeinDerecha: leerBoolSINO(res, "finkelsTeinDerecha"),
+  finkelsTeinIzquierda: leerBoolSINO(res, "finkelsTeinIzquierda"),
+
+  // PARTE 3: EVAL. DINAMICA - CADERA Y RODILLA
+  abduccionCaderaDerecha: res.caderaDerechaAbduccion,
+  abduccionCaderaIzquierda: res.caderaIzquierdaAbduccion,
+
+  aduccionCaderaDerecha: res.caderaDerechaAduccion,
+  aduccionCaderaIzquierda: res.caderaIzquierdaAduccion,
+
+  flexionCaderaDerecha: res.caderaDerechaFlexion,
+  flexionCaderaIzquierda: res.caderaIzquierdaFlexion,
+  flexionRodillaDerecha: res.rodillaDerechaFlexion,
+  flexionRodillaIzquierda: res.rodillaIzquierdaFlexion,
+  extensionCaderaDerecha: res.caderaDerechaExtension,
+  extensionCaderaIzquierda: res.caderaIzquierdaExtension,
+  extensionRodillaDerecha: res.rodillaDerechaExtension,
+  extensionRodillaIzquierda: res.rodillaIzquierdaExtension,
+  rotacionExternaCaderaDerecha: res.caderaDerechaRotExterna,
+  rotacionExternaCaderaIzquierda: res.caderaIzquierdaRotExterna,
+  rotacionExternaRodillaDerecha: res.rodillaDerechaRotExterna,
+  rotacionExternaRodillaIzquierda: res.rodillaIzquierdaRotExterna,
+  rotacionInternaCaderaDerecha: res.caderaDerechaRotInterna,
+  rotacionInternaCaderaIzquierda: res.caderaIzquierdaRotInterna,
+  rotacionInternaRodillaDerecha: res.rodillaDerechaRotInterna,
+  rotacionInternaRodillaIzquierda: res.rodillaIzquierdaRotInterna,
+  irradiacionCaderaDerecha: res.caderaDerechaIrradiacion,
+  irradiacionCaderaIzquierda: res.caderaIzquierdaIrradiacion,
+  irradiacionRodillaDerecha: res.rodillaDerechaIrradiacion,
+  irradiacionRodillaIzquierda: res.rodillaIzquierdaIrradiacion,
+  altMasaMuscularCaderaDerecha: res.caderaDerechaMasaMuscular,
+  altMasaMuscularCaderaIzquierda: res.caderaIzquierdaMasaMuscular,
+  altMasaMuscularRodillaDerecha: res.rodillaDerechaMasaMuscular,
+  altMasaMuscularRodillaIzquierda: res.rodillaIzquierdaMasaMuscular,
+
+  // PARTE 4: EVAL. DINAMICA - TOBILLOS
+  abduccionTobilloDerecho: res.tobilloDerechoAbduccion,
+  abduccionTobilloIzquierdo: res.tobilloIzquierdoAbduccion,
+  aduccionTobilloDerecho: res.tobilloDerechoAduccion,
+  aduccionTobilloIzquierdo: res.tobilloIzquierdoAduccion,
+  flexionTobilloDerecho: res.tobilloDerechoFlexion,
+  flexionTobilloIzquierdo: res.tobilloIzquierdoFlexion,
+  extensionTobilloDerecho: res.tobilloDerechoExtension,
+  extensionTobilloIzquierdo: res.tobilloIzquierdoExtension,
+  rotacionExternaTobilloDerecho: res.tobilloDerechoRotExterna,
+  rotacionExternaTobilloIzquierdo: res.tobilloIzquierdoRotExterna,
+  rotacionInternaTobilloDerecho: res.tobilloDerechoRotInterna,
+  rotacionInternaTobilloIzquierdo: res.tobilloIzquierdoRotInterna,
+  irradiacionTobilloDerecho: res.tobilloDerechoIrradiacion,
+  irradiacionTobilloIzquierdo: res.tobilloIzquierdoIrradiacion,
+  altMasaMuscularTobilloDerecho: res.tobilloDerechoMasaMuscular,
+  altMasaMuscularTobilloIzquierdo: res.tobilloIzquierdoMasaMuscular,
+
+  // Sección exclusiva MARSA
+  marsaMsk: leerAdicionalMarsa(res.adicional),
+
+  cie10: res.cie10,
+  conclusiones: res.conclusiones,
+  recomendaciones: res.recomendaciones,
+});
+
+// Copia el examen de un N° de orden ANTERIOR al formulario del N° actual: solo los campos del examen. No se
+// copian datos del paciente, firmas, fecha ni auditoría (el registro sigue siendo nuevo). Devuelve si se pudo copiar.
+export const GetInfoServicioDesdeHistorial = async (nordenAnterior, tabla, set, token) => {
+  try {
+    const res = await getFetch(`${obtenerReporteUrl}?nOrden=${nordenAnterior}&nameService=${tabla}`, token);
+    if (!res || res.error || !res.norden) return false;
+    // El tiempo de servicio sí se copia (a diferencia de los demás datos laborales del paciente).
+    set((prev) => ({
+      ...prev,
+      tiempoServicio: res.tiempoServicio ?? prev.tiempoServicio,
+      ...mapExamenMusculoEsqueletico(res),
+    }));
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+};
+
 export const GetInfoServicio = (
   nro,
   tabla,
@@ -94,143 +258,7 @@ export const GetInfoServicio = (
           cargoDesempenar: res.cargo ?? "",
           tiempoServicio: res.tiempoServicio ?? "",
 
-          // PARTE 1: APTITUD ESPALDA
-          flexFuerzaAbdomen: res.aptitudEspaldaAbdomen ?? "",
-          cadera: res.aptitudEspaldaCadera ?? "",
-          muslo: res.aptitudEspaldaMuslo ?? "",
-          abdomenLateralI: res.aptitudEspaldaAbdomenL ?? "",
-          totalAptitudEspalda: res.totalPuntosAptitudEspalda ?? "",
-          observacionesAptitudEspalda: res.observacionAptitudEspalda ?? "",
-
-          // PARTE 1: RANGOS ARTICULARES
-          abduccionHombro180: res.rangosArticularesAbduccion180 ?? "",
-          abduccionHombro60: res.rangosArticularesAbduccion60 ?? "",
-          rotacionExterna90: res.rangosArticularesRotacion90 ?? "",
-          rotacionExternaHombroInterna:
-            res.rangosArticularesRotacionInterna ?? "",
-          totalRangosArticulares: res.totalPuntosRangosArticulares ?? "",
-          observacionesRangosArticulares:
-            res.observacionRangosArticulares ?? "",
-
-          // Campos de dolor contra resistencia
-          dolorAbduccionHombro180: leerBoolSINO(
-            res,
-            "rangosArticularesAbduccion180"
-          ),
-
-          dolorAbduccionHombro60: leerBoolSINO(
-            res,
-            "rangosArticularesAbduccion60"
-          ),
-          dolorRotacionExterna90: leerBoolSINO(
-            res,
-            "rangosArticularesRotacion90"
-          ),
-          dolorRotacionExternaHombroInterna: leerBoolSINO(
-            res,
-            "rangosArticularesRotacionInterna"
-          ),
-
-          // PARTE 2: COLUMNA VERTEBRAL
-          desviacionEje: leerBoolSINO(res, "columnaVertebralDesviacion"),
-          testAdams: leerBoolPOSITIVO(res, "columnaVertebralAdams"),
-          dandy: leerBoolPOSITIVO(res, "columnaVertebralDandy"),
-          lasegue: leerBoolPOSITIVO(res, "columnaVertebralLasegue"),
-          contracturaMuscular: leerBoolSINO(res, "columnaVertebralContractura"),
-          cicatrizPostOperatoria: leerBoolSINO(res, "columnaVertebralCicatriz"),
-          desviacionEjeDescripcion:
-            res.columnaVertebralDesviacionDescripcion ?? "",
-          testAdamsDescripcion: res.columnaVertebralAdamsDescripcion ?? "",
-          dandyDescripcion: res.columnaVertebralDandyDescripcion ?? "",
-          lasegueDescripcion: res.columnaVertebralLasegueDescripcion ?? "",
-          contracturaMuscularDescripcion:
-            res.columnaVertebralContracturaDescripcion ?? "",
-          cicatrizPostOperatoriaDescripcion:
-            res.columnaVertebralCicatrizDescripcion ?? "",
-
-          // PARTE 2: TESTS
-          testJobeDerecha: leerBoolSINO(res, "testJobederecha"),
-          testJobeIzquierda: leerBoolSINO(res, "testJobeizquierda"),
-          testPatteDerecha: leerBoolSINO(res, "testPateDerecha"),
-          testPatteIzquierda: leerBoolSINO(res, "testPateIzquierda"),
-          testGerberDerecha: leerBoolSINO(res, "testGerberDerecha"),
-          testGerberIzquierda: leerBoolSINO(res, "testGerberIzquierda"),
-          palmUpTestDerecha: leerBoolSINO(res, "testPulmDerecha"),
-          palmUpTestIzquierda: leerBoolSINO(res, "testPulmIzquierda"),
-          epicondilitisDerecha: leerBoolSINO(res, "epiconDilitisDerecha"),
-          epicondilitisIzquierda: leerBoolSINO(res, "epiconDilitisizquierda"),
-          epitrocleitisDerecha: leerBoolSINO(res, "epitroCleitisDerecha"),
-          epitrocleitisIzquierda: leerBoolSINO(res, "epitroCleitisIzquierda"),
-          phalenDerecha: leerBoolSINO(res, "phalenDerecha"),
-          phalenIzquierda: leerBoolSINO(res, "phalenIzquierda"),
-          phalenInvertidoDerecha: leerBoolSINO(res, "phalenInvertidoDerecha"),
-          phalenInvertidoIzquierda: leerBoolSINO(
-            res,
-            "phalenInvertidoIzquierda"
-          ),
-
-          // PARTE 3: MANIOBRAS DE DESCARTE
-          tinnelDerecha: leerBoolSINO(res, "tinnelDerecha"),
-          tinnelIzquierda: leerBoolSINO(res, "tinnelIzquierda"),
-          finkelsTeinDerecha: leerBoolSINO(res, "finkelsTeinDerecha"),
-          finkelsTeinIzquierda: leerBoolSINO(res, "finkelsTeinIzquierda"),
-
-          // PARTE 3: EVAL. DINAMICA - CADERA Y RODILLA
-          abduccionCaderaDerecha: res.caderaDerechaAbduccion,
-          abduccionCaderaIzquierda: res.caderaIzquierdaAbduccion,
-
-          aduccionCaderaDerecha: res.caderaDerechaAduccion,
-          aduccionCaderaIzquierda: res.caderaIzquierdaAduccion,
-
-          flexionCaderaDerecha: res.caderaDerechaFlexion,
-          flexionCaderaIzquierda: res.caderaIzquierdaFlexion,
-          flexionRodillaDerecha: res.rodillaDerechaFlexion,
-          flexionRodillaIzquierda: res.rodillaIzquierdaFlexion,
-          extensionCaderaDerecha: res.caderaDerechaExtension,
-          extensionCaderaIzquierda: res.caderaIzquierdaExtension,
-          extensionRodillaDerecha: res.rodillaDerechaExtension,
-          extensionRodillaIzquierda: res.rodillaIzquierdaExtension,
-          rotacionExternaCaderaDerecha: res.caderaDerechaRotExterna,
-          rotacionExternaCaderaIzquierda: res.caderaIzquierdaRotExterna,
-          rotacionExternaRodillaDerecha: res.rodillaDerechaRotExterna,
-          rotacionExternaRodillaIzquierda: res.rodillaIzquierdaRotExterna,
-          rotacionInternaCaderaDerecha: res.caderaDerechaRotInterna,
-          rotacionInternaCaderaIzquierda: res.caderaIzquierdaRotInterna,
-          rotacionInternaRodillaDerecha: res.rodillaDerechaRotInterna,
-          rotacionInternaRodillaIzquierda: res.rodillaIzquierdaRotInterna,
-          irradiacionCaderaDerecha: res.caderaDerechaIrradiacion,
-          irradiacionCaderaIzquierda: res.caderaIzquierdaIrradiacion,
-          irradiacionRodillaDerecha: res.rodillaDerechaIrradiacion,
-          irradiacionRodillaIzquierda: res.rodillaIzquierdaIrradiacion,
-          altMasaMuscularCaderaDerecha: res.caderaDerechaMasaMuscular,
-          altMasaMuscularCaderaIzquierda: res.caderaIzquierdaMasaMuscular,
-          altMasaMuscularRodillaDerecha: res.rodillaDerechaMasaMuscular,
-          altMasaMuscularRodillaIzquierda: res.rodillaIzquierdaMasaMuscular,
-
-          // PARTE 4: EVAL. DINAMICA - TOBILLOS
-          abduccionTobilloDerecho: res.tobilloDerechoAbduccion,
-          abduccionTobilloIzquierdo: res.tobilloIzquierdoAbduccion,
-          aduccionTobilloDerecho: res.tobilloDerechoAduccion,
-          aduccionTobilloIzquierdo: res.tobilloIzquierdoAduccion,
-          flexionTobilloDerecho: res.tobilloDerechoFlexion,
-          flexionTobilloIzquierdo: res.tobilloIzquierdoFlexion,
-          extensionTobilloDerecho: res.tobilloDerechoExtension,
-          extensionTobilloIzquierdo: res.tobilloIzquierdoExtension,
-          rotacionExternaTobilloDerecho: res.tobilloDerechoRotExterna,
-          rotacionExternaTobilloIzquierdo: res.tobilloIzquierdoRotExterna,
-          rotacionInternaTobilloDerecho: res.tobilloDerechoRotInterna,
-          rotacionInternaTobilloIzquierdo: res.tobilloIzquierdoRotInterna,
-          irradiacionTobilloDerecho: res.tobilloDerechoIrradiacion,
-          irradiacionTobilloIzquierdo: res.tobilloIzquierdoIrradiacion,
-          altMasaMuscularTobilloDerecho: res.tobilloDerechoMasaMuscular,
-          altMasaMuscularTobilloIzquierdo: res.tobilloIzquierdoMasaMuscular,
-
-          // Sección exclusiva MARSA
-          marsaMsk: leerAdicionalMarsa(res.adicional),
-
-          cie10: res.cie10,
-          conclusiones: res.conclusiones,
-          recomendaciones: res.recomendaciones,
+          ...mapExamenMusculoEsqueletico(res),
 
           user_medicoFirma: res.usuarioFirma ? res.usuarioFirma : prev.user_medicoFirma,
 
@@ -600,11 +628,26 @@ export const VerifyTR = async (nro, tabla, token, set, sede, { silencioso = fals
     return;
   }
 
-  GetInfoPac(nro, set, token, sede);
+  const cargado = await GetInfoPac(nro, set, token, sede);
   console.log("Ninguna existe, registro nuevo");
+  if (!cargado) return;
+
+  // Registro nuevo: se ofrece copiar el examen de un N° de orden anterior del paciente (después de las validaciones).
+  const { norden: nordenAnterior } = await elegirNordenHistorial({
+    url: obtenerHistorialUrl,
+    norden: nro,
+    token,
+  });
+  if (!nordenAnterior) return;
+  Loading("Cargando datos del N° de orden anterior");
+  const copiado = await GetInfoServicioDesdeHistorial(nordenAnterior, tabla, set, token);
+  Swal.close();
+  if (!copiado) {
+    await Swal.fire("Aviso", "No se pudo traer la información del N° de orden anterior.", "warning");
+  }
 };
 
-export const GetInfoPac = (nro, set, token, sede) => {
+export const GetInfoPac = (nro, set, token, sede) =>
   getFetch(
     `/api/v01/ct/infoPersonalPaciente/busquedaPorFiltros?nOrden=${nro}&nomSede=${sede}`,
     token
@@ -617,7 +660,7 @@ export const GetInfoPac = (nro, set, token, sede) => {
           title: '<i class="fa-solid fa-magnifying-glass"></i>Norden no encontrado',
           html: `No se encontró ningún registro con el N° Orden ${nro}.`,
         });
-        return;
+        return false;
       }
       set((prev) => ({
         ...prev,
@@ -634,8 +677,8 @@ export const GetInfoPac = (nro, set, token, sede) => {
         cargoDesempenar: res.cargo ?? "",
         tieneRegistro: false,
       }));
+      return true;
     })
     .finally(() => {
       Swal.close();
     });
-};

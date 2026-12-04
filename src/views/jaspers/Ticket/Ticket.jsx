@@ -14,8 +14,18 @@
 // exactamente 80 x 50 mm en vez de adaptar la hoja al papel «USER» que tenga configurado el driver
 // (que giraba el ticket y gastaba varios stickers).
 
-const ANCHO = 80;
-const ALTO = 50;
+import { impresionDirectaDisponible, imprimirDirecto } from "./impresionDirecta/impresionDirecta";
+import {
+    ALTO,
+    ANCHO,
+    COL_ETIQUETA,
+    COL_IZQUIERDA,
+    FUENTES_DATO,
+    FUENTES_NOMBRE,
+    FUENTES_ORDEN,
+    INTERLINEADO_NOMBRE,
+    MARGEN,
+} from "./stickerConfig";
 
 // Giro del contenido, en grados horarios: 0, 90, 180 o 270.
 // Si el sticker sale girado, se corrige solo con este valor:
@@ -24,36 +34,25 @@ const ALTO = 50;
 //   180 = igual que 0 pero de cabeza.
 const GIRO = 0;
 
-// Márgenes del sticker (mm). La impresora no imprime hasta el borde derecho, por eso ese margen es mayor.
-// Si algo sigue cortándose, se sube el margen del lado afectado.
-const MARGEN = { arriba: 3, derecho: 7, abajo: 3, izquierdo: 4 };
-
-// Ancho (mm) de la columna izquierda (filas de datos) y de las etiquetas «DNI» / «EDAD» dentro de ella.
-// El resto del ancho es para el N° de orden.
-const COL_IZQUIERDA = 42;
-const COL_ETIQUETA = 11;
-
-// Tamaños de letra (pt), del más grande al más pequeño. Se usa el primero que cabe.
-const FUENTES_NOMBRE = [10, 9, 8, 7];
-const FUENTES_DATO = [19, 17, 15, 13, 11, 9]; // DNI y edad
-const FUENTES_ORDEN = [52, 46, 40, 34, 30, 26];
-const INTERLINEADO_NOMBRE = 1.15;
-
+// En Android (Chrome) el diálogo de impresión no ve la ticketera, así que allí se manda el sticker
+// directo por USB (ver impresionDirecta/). En PC y si la impresión directa no se puede, se usa el diálogo.
 export default async function Ticket({ datos = null }) {
     const visita = datos?.visita ?? {};
     const paciente = datos?.paciente ?? {};
     const edad = calcularEdad(paciente.fechaNacimiento);
-    const norden = String(visita.norden ?? "");
+    const sticker = {
+        nombres: `${paciente.nombres ?? ""} ${paciente.apellidos ?? ""}`.trim().toUpperCase(),
+        edad: edad ? `${edad} años` : "-",
+        dni: paciente.dni || "S/D",
+        fecha: formatearFecha(visita.fechaVisita) || formatearFecha(new Date().toISOString()),
+        norden: String(visita.norden ?? ""),
+    };
 
-    imprimir(
-        construirHtml({
-            nombres: `${paciente.nombres ?? ""} ${paciente.apellidos ?? ""}`.trim().toUpperCase(),
-            edad: edad ? `${edad} años` : "-",
-            dni: paciente.dni || "S/D",
-            fecha: formatearFecha(visita.fechaVisita) || formatearFecha(new Date().toISOString()),
-            norden,
-        })
-    );
+    if (impresionDirectaDisponible()) {
+        await imprimirDirecto(sticker);
+        return;
+    }
+    imprimir(construirHtml(sticker));
 }
 
 const escapar = (texto) =>
