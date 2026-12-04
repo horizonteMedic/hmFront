@@ -6,8 +6,7 @@ import { GetListREport } from './model/getlistreport';
 import { useAuthStore } from '../../../../store/auth';
 import Modal from './Modal/Modal';
 import DataUploadModal from './DataUploadModal/DataUploadModal';
-import DataUploadModal2 from './Dataupload2/DataUploadModal2';
-import Historial from './Historial/Historial';
+import HistorialCargaMasiva from './Historial/HistorialCargaMasiva';
 import ModalCorreo from './ModalCorreo/ModalCorreo';
 import ModalEditCorreo from './ModalCorreo/ModalEditCorreo';
 import { GetListArchivos } from './ModalCorreo/controllerModalCorreo';
@@ -405,9 +404,9 @@ const HistorialPaciente = () => {
 
       <ModalCorreo open={showCorreoModal} archivosList={archivosList} refrescar={() => setRefreshe(p => p + 1)} norden={nordenSeleccionadoCorreo} nordenYSede={nordenYSedeSeleccionadoCorreo} onClose={cerrarCorreos} />
       <ModalEditCorreo open={showEditCorreoModal} archivosList={archivosList} refrescar={() => setRefreshe(p => p + 1)} norden={nordenSeleccionadoCorreo} nordenYSede={nordenYSedeSeleccionadoCorreo} onClose={cerrarCorreos} />
-      {showDataUploadModal && <DataUploadModal closeModal={() => setShowDataUploadModal(false)} Sedes={ListSedes} user={userlogued.sub} token={token} />}
-      {showDataUploadModal2 && <DataUploadModal2 closeModal={() => setShowDataUploadModal2(false)} Sedes={ListSedes} user={userlogued.sub} token={token} />}
-      {showHistorial && <Historial closeModal={() => setShowHistorial(false)} token={token} user={userlogued.sub} />}
+      {showDataUploadModal && <DataUploadModal closeModal={() => setShowDataUploadModal(false)} Sedes={ListSedes} user={userlogued.sub} />}
+      {showDataUploadModal2 && <DataUploadModal conTipoArchivo closeModal={() => setShowDataUploadModal2(false)} Sedes={ListSedes} user={userlogued.sub} />}
+      {showHistorial && <HistorialCargaMasiva closeModal={() => setShowHistorial(false)} token={token} user={userlogued.sub} Sedes={ListSedes} />}
     </div>
   );
 };
