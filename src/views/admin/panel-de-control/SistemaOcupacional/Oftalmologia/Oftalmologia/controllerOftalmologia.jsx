@@ -4,6 +4,7 @@ import { handleSubidaMasiva, handleSubirArchivoDefaultSinSellos, ReadArchivosFor
 import { formatearFechaCorta } from "../../../../../utils/formatDateUtils";
 import { sellarAuditoria } from "../../../../../utils/auditoriaUtils";
 import { guardarRegistro, actualizarRegistro, validarSede } from "../../../../../utils/registroOcupacionalUtils";
+import { elegirNordenHistorial } from "../../../../../utils/historialNordenUtils";
 
 //===============Zona Modificación===============
 // nameService del examen (también lo usa Auditoría de Protocolos para abrir el reporte)
@@ -15,8 +16,146 @@ const registrarUrl =
   "/api/v01/ct/agudezaVisual/registrarActualizarEvaluacionOftalmologica";
 const obtenerDataRegistrada =
   "/api/v01/ct/agudezaVisual/obtenerInformacionOftalmologiaConSusObservaciones";
+const obtenerHistorialUrl =
+  "/api/v01/ct/agudezaVisual/obtenerHistorialEvaluacionOftalmologica";
 const registrarPDF =
   "/api/v01/ct/archivos/archivoInterconsulta"
+
+// Campos del examen (todo lo que NO es dato del paciente, firma ni auditoría). Lo usan la carga de un registro
+// existente y la copia desde un N° de orden anterior (ver VerifyTR).
+const mapExamenOftalmologia = (res) => ({
+  parpadosYAnexos: res.txtParpaAnex ?? "",
+  corneas: res.txtCorneas ?? "",
+  otrosHallazgos: res.txtOtrosHallaz ?? "",
+  conjuntivas: res.txtConjuntivas ?? "",
+  cristalino: res.txtCristalino ?? "",
+
+  fondoNormalOD: res.rbfONormalOd,
+  fondoNormalOI: res.rbfONormalOi,
+  fondoAnormalOD: res.rbfOAnormalOd,
+  fondoAnormalOI: res.rbfOAnormalOi,
+  fondoHallazgos: res.txtFoHallazgos,
+
+  pioOd: res.txtPioOd ?? "",
+  pioOi: res.txtPioOi ?? "",
+  noAplica: res.txtPioNa ?? "",
+
+  correctorOcular: res.rbcOsi ? "SI" : "NO",
+  correctorCerca: res.rbcOcerca,
+  correctorLejos: res.rbcOlejos,
+  noTrajocorrectorCerca: res.chkNtcc,
+  noTrajocorrectorLejos: res.chkNtcl,
+
+  antecedentesPersonales: res.txtAntPersImp ?? "",
+  antecedentesFamiliares: res.txtFamImp ?? "",
+
+  ishihara: res.rbtEcIshiharaNormal
+    ? "NORMAL"
+    : res.rbtEcIshiharaAnormal
+      ? "ANORMAL"
+      : res.rbtEcIshiharaNc
+        ? "N.C."
+        : "",
+  coloresPuros: res.rbtEcColeresNormal
+    ? "NORMAL"
+    : res.rbtEcColeresAnormal
+      ? "ANORMAL"
+      : res.rbtEcColeresNc
+        ? "N.C."
+        : "",
+  estereopsia: res.rbtEcEstereopsiaNormal
+    ? "NORMAL"
+    : res.rbtEcEstereopsiaAnormal
+      ? "ANORMAL"
+      : res.rbtEcEstereopsiaNc
+        ? "N.C."
+        : "",
+  estereopsiaText: res.txtTecEstereopsia ?? "",
+
+  aplicaRefraccion: res.chkRefraccionAplica ? "SI" : "NO",
+  odsfL: res.txtLejosOdSf ?? "",
+  odcilL: res.txtLejosOdCil ?? "",
+  odejeL: res.txtLejosOdEje ?? "",
+
+  oisfL: res.txtLejosOiSf ?? "",
+  oicilL: res.txtLejosOiCil ?? "",
+  oiejeL: res.txtLejosOiEje ?? "",
+  dipL: res.txtLejosOdDip ?? "",
+
+  odsfC: res.txtCercaOdSf ?? "",
+  odcilC: res.txtCercaOdCil ?? "",
+  odejeC: res.txtCercaOdEje ?? "",
+
+  oisfC: res.txtCercaOiSf ?? "",
+  oicilC: res.txtCercaOiCil ?? "",
+  oiejeC: res.txtCercaOiEje ?? "",
+  dipC: res.txtCercaOdDip ?? "",
+
+  agudezaOdLejos: res.txtAvConRefraccionLejosOd ?? "",
+  agudezaOiLejos: res.txtAvConRefraccionLejosOi ?? "",
+  agudezaOdCerca: res.txtAvConRefraccionCercaOd ?? "",
+  agudezaOiCerca: res.txtAvConRefraccionCercaOi ?? "",
+  diagnostico: res.txtDiagnostico ?? "",
+
+  ninguna: res.chkInNinguna,
+  usoCorrectoresCerca: res.chkI2,
+  usoCorrectoresLejos: res.chkI3,
+  lentesCorrectoresCerca: res.chkI4Cerca,
+  lentesCorrectoresLejos: res.chkI4Lejos,
+  lentesCambioLunas: res.chkI5,
+  indicacionPterigion: res.chkI6,
+  indicacionOtras: res.chkI7,
+
+  noRestringeActividades: res.chkR1,
+  restriccionCorrectorLejos: res.chkR2Lejos,
+  restriccionCorrectorCerca: res.chkR2Cerca,
+  noTrabajosCableElectrico: res.chkR3,
+  noConduccion: res.chkR4,
+
+  vc_sinc_od: res.txtCercaSinCorregirOd ?? "",
+  vc_sinc_oi: res.txtCercaSinCorregirOi ?? "",
+  vc_conc_od: res.txtCercaCorregidaOd ?? "",
+  vc_conc_oi: res.txtCercaCorregidaOi ?? "",
+  vc_agujero_od: res.txtCercaAgujeroOd ?? "",
+  vc_agujero_oi: res.txtCercaAgujeroOi ?? "",
+  vl_sinc_od: res.txtLejosSinCorregirOd ?? "",
+  vl_sinc_oi: res.txtLejosSinCorregirOi ?? "",
+  vl_conc_od: res.txtLejosCorregidaOd ?? "",
+  vl_conc_oi: res.txtLejosCorregidaOi ?? "",
+  vl_agujero_od: res.txtLejosAgujeroOd ?? "",
+  vl_agujero_oi: res.txtLejosAgujeroOi ?? "",
+  bino_sinc: res.txtBinocularSinCorregir ?? "",
+  bino_conc: res.txtBinocularCorregida ?? "",
+  reflejos_pupilares: res.txtRp ?? "",
+
+  ptosisPalpebralOd: res.rbecPtosisOd,
+  ptosisPalpebralOi: res.rbecPtosisOi,
+  pterigionGradoOd: res.rbecPterigionOd,
+  pterigionGradoOi: res.rbecPterigionOi,
+
+  estrabismoOd: res.rbecEstrabismoOd,
+  estrabismoOi: res.rbecEstrabismoOi,
+  pingueculaOd: res.rbecPingueculaOd,
+  pingueculaOi: res.rbecPingueculaOi,
+
+  conjuntivitisOd: res.rbecConjuntivitisOd,
+  conjuntivitisOi: res.rbecConjuntivitisOi,
+  chalazionOd: res.rbecClalacionOd,
+  chalazionOi: res.rbecClalacionOi,
+
+  cataratasOd: res.rbecCataratasOd,
+  cataratasOi: res.rbecCataratasOi,
+  otrosOd: res.rbecOtrosOd,
+  otrosOi: res.rbecOtrosOi,
+  examenClinicoHallazgos: res.txtecHallazgos ?? "",
+
+  visionColores: res.vcolores,
+  visionColoresCie10: res.visionColoresCie10,
+  enfOculares: res.eoculares,
+  enfOcularesCie10: res.enfOcularesCie10,
+  presenciaPterigion: res.eoculares1 ?? "",
+  presenciaPterigionCie10: res.presenciaPterigionCie10,
+});
 
 export const GetInfoServicio = (nro, tabla, set, token) => {
   try {
@@ -37,137 +176,7 @@ export const GetInfoServicio = (nro, tabla, set, token) => {
             empresa: res.empresa,
             contrata: res.contrata,
 
-            parpadosYAnexos: res.txtParpaAnex ?? "",
-            corneas: res.txtCorneas ?? "",
-            otrosHallazgos: res.txtOtrosHallaz ?? "",
-            conjuntivas: res.txtConjuntivas ?? "",
-            cristalino: res.txtCristalino ?? "",
-
-            fondoNormalOD: res.rbfONormalOd,
-            fondoNormalOI: res.rbfONormalOi,
-            fondoAnormalOD: res.rbfOAnormalOd,
-            fondoAnormalOI: res.rbfOAnormalOi,
-            fondoHallazgos: res.txtFoHallazgos,
-
-            pioOd: res.txtPioOd ?? "",
-            pioOi: res.txtPioOi ?? "",
-            noAplica: res.txtPioNa ?? "",
-
-            correctorOcular: res.rbcOsi ? "SI" : "NO",
-            correctorCerca: res.rbcOcerca,
-            correctorLejos: res.rbcOlejos,
-            noTrajocorrectorCerca: res.chkNtcc,
-            noTrajocorrectorLejos: res.chkNtcl,
-
-            antecedentesPersonales: res.txtAntPersImp ?? "",
-            antecedentesFamiliares: res.txtFamImp ?? "",
-
-            ishihara: res.rbtEcIshiharaNormal
-              ? "NORMAL"
-              : res.rbtEcIshiharaAnormal
-                ? "ANORMAL"
-                : res.rbtEcIshiharaNc
-                  ? "N.C."
-                  : "",
-            coloresPuros: res.rbtEcColeresNormal
-              ? "NORMAL"
-              : res.rbtEcColeresAnormal
-                ? "ANORMAL"
-                : res.rbtEcColeresNc
-                  ? "N.C."
-                  : "",
-            estereopsia: res.rbtEcEstereopsiaNormal
-              ? "NORMAL"
-              : res.rbtEcEstereopsiaAnormal
-                ? "ANORMAL"
-                : res.rbtEcEstereopsiaNc
-                  ? "N.C."
-                  : "",
-            estereopsiaText: res.txtTecEstereopsia ?? "",
-
-            aplicaRefraccion: res.chkRefraccionAplica ? "SI" : "NO",
-            odsfL: res.txtLejosOdSf ?? "",
-            odcilL: res.txtLejosOdCil ?? "",
-            odejeL: res.txtLejosOdEje ?? "",
-
-            oisfL: res.txtLejosOiSf ?? "",
-            oicilL: res.txtLejosOiCil ?? "",
-            oiejeL: res.txtLejosOiEje ?? "",
-            dipL: res.txtLejosOdDip ?? "",
-
-            odsfC: res.txtCercaOdSf ?? "",
-            odcilC: res.txtCercaOdCil ?? "",
-            odejeC: res.txtCercaOdEje ?? "",
-
-            oisfC: res.txtCercaOiSf ?? "",
-            oicilC: res.txtCercaOiCil ?? "",
-            oiejeC: res.txtCercaOiEje ?? "",
-            dipC: res.txtCercaOdDip ?? "",
-
-            agudezaOdLejos: res.txtAvConRefraccionLejosOd ?? "",
-            agudezaOiLejos: res.txtAvConRefraccionLejosOi ?? "",
-            agudezaOdCerca: res.txtAvConRefraccionCercaOd ?? "",
-            agudezaOiCerca: res.txtAvConRefraccionCercaOi ?? "",
-            diagnostico: res.txtDiagnostico ?? "",
-
-            ninguna: res.chkInNinguna,
-            usoCorrectoresCerca: res.chkI2,
-            usoCorrectoresLejos: res.chkI3,
-            lentesCorrectoresCerca: res.chkI4Cerca,
-            lentesCorrectoresLejos: res.chkI4Lejos,
-            lentesCambioLunas: res.chkI5,
-            indicacionPterigion: res.chkI6,
-            indicacionOtras: res.chkI7,
-
-            noRestringeActividades: res.chkR1,
-            restriccionCorrectorLejos: res.chkR2Lejos,
-            restriccionCorrectorCerca: res.chkR2Cerca,
-            noTrabajosCableElectrico: res.chkR3,
-            noConduccion: res.chkR4,
-
-            vc_sinc_od: res.txtCercaSinCorregirOd ?? "",
-            vc_sinc_oi: res.txtCercaSinCorregirOi ?? "",
-            vc_conc_od: res.txtCercaCorregidaOd ?? "",
-            vc_conc_oi: res.txtCercaCorregidaOi ?? "",
-            vc_agujero_od: res.txtCercaAgujeroOd ?? "",
-            vc_agujero_oi: res.txtCercaAgujeroOi ?? "",
-            vl_sinc_od: res.txtLejosSinCorregirOd ?? "",
-            vl_sinc_oi: res.txtLejosSinCorregirOi ?? "",
-            vl_conc_od: res.txtLejosCorregidaOd ?? "",
-            vl_conc_oi: res.txtLejosCorregidaOi ?? "",
-            vl_agujero_od: res.txtLejosAgujeroOd ?? "",
-            vl_agujero_oi: res.txtLejosAgujeroOi ?? "",
-            bino_sinc: res.txtBinocularSinCorregir ?? "",
-            bino_conc: res.txtBinocularCorregida ?? "",
-            reflejos_pupilares: res.txtRp ?? "",
-
-            ptosisPalpebralOd: res.rbecPtosisOd,
-            ptosisPalpebralOi: res.rbecPtosisOi,
-            pterigionGradoOd: res.rbecPterigionOd,
-            pterigionGradoOi: res.rbecPterigionOi,
-
-            estrabismoOd: res.rbecEstrabismoOd,
-            estrabismoOi: res.rbecEstrabismoOi,
-            pingueculaOd: res.rbecPingueculaOd,
-            pingueculaOi: res.rbecPingueculaOi,
-
-            conjuntivitisOd: res.rbecConjuntivitisOd,
-            conjuntivitisOi: res.rbecConjuntivitisOi,
-            chalazionOd: res.rbecClalacionOd,
-            chalazionOi: res.rbecClalacionOi,
-
-            cataratasOd: res.rbecCataratasOd,
-            cataratasOi: res.rbecCataratasOi,
-            otrosOd: res.rbecOtrosOd,
-            otrosOi: res.rbecOtrosOi,
-            examenClinicoHallazgos: res.txtecHallazgos ?? "",
-
-            visionColores: res.vcolores,
-            visionColoresCie10: res.visionColoresCie10,
-            enfOculares: res.eoculares,
-            enfOcularesCie10: res.enfOcularesCie10,
-            presenciaPterigion: res.eoculares1 ?? "",
-            presenciaPterigionCie10: res.presenciaPterigionCie10,
+            ...mapExamenOftalmologia(res),
 
             SubirDoc: true,
             digitalizacion: res.digitalizacion,
@@ -193,6 +202,20 @@ export const GetInfoServicio = (nro, tabla, set, token) => {
   } catch (error) {
     console.log(error);
     Swal.fire("Error", "Ocurrio un error al obtener los datos del paciente", "error");
+  }
+};
+
+// Copia el examen de un N° de orden ANTERIOR al formulario del N° actual: solo los campos del examen. No se
+// copian datos del paciente, firmas, fecha ni auditoría (el registro sigue siendo nuevo). Devuelve si se pudo copiar.
+export const GetInfoServicioDesdeHistorial = async (nordenAnterior, tabla, set, token) => {
+  try {
+    const res = await getFetch(`${obtenerReporteUrl}?nOrden=${nordenAnterior}&nameService=${tabla}`, token);
+    if (!res || res.error || !res.norden) return false;
+    set((prev) => ({ ...prev, ...mapExamenOftalmologia(res) }));
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
   }
 };
 
@@ -504,7 +527,22 @@ export const VerifyTR = async (nro, tabla, token, set, sede) => {
       return;
     }
 
-    // EXISTE PERO SIN FORMULARIO
+    // EXISTE PERO SIN FORMULARIO: se ofrece copiar el examen de un N° de orden anterior del paciente.
+    // Primero va la copia y después los datos de Agudeza Visual del N° ACTUAL, que tienen prioridad.
+    const { norden: nordenAnterior } = await elegirNordenHistorial({
+      url: obtenerHistorialUrl,
+      norden: nro,
+      token,
+    });
+    if (nordenAnterior) {
+      Loading("Cargando datos del N° de orden anterior");
+      const copiado = await GetInfoServicioDesdeHistorial(nordenAnterior, tabla, set, token);
+      if (!copiado) {
+        await Swal.fire("Aviso", "No se pudo traer la información del N° de orden anterior.", "warning");
+      }
+    } else {
+      Loading("Validando datos");
+    }
     GetInfoPac(nro, set, token, sede);
     GetInfoDataOftalmoConObservaciones(nro, set, token);
 
