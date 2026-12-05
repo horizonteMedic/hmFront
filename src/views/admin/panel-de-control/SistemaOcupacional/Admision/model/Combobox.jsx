@@ -292,73 +292,54 @@ const ComboboxListAuth = () => {
     return options;
 }
 
-const ComboboxEmpresasMulti = (sede) => {
+// Eventos para que las listas de empresas / contratas se vuelvan a pedir al backend cuando se registra
+// o edita una (p. ej. desde los modales de Apertura de Exámenes). Todas las pantallas que usan estas
+// listas se actualizan solas.
+const EVENTO_EMPRESAS_ACTUALIZADAS = 'hm:empresas-actualizadas';
+const EVENTO_CONTRATAS_ACTUALIZADAS = 'hm:contratas-actualizadas';
+const notificarEmpresasActualizadas = () => window.dispatchEvent(new Event(EVENTO_EMPRESAS_ACTUALIZADAS));
+const notificarContratasActualizadas = () => window.dispatchEvent(new Event(EVENTO_CONTRATAS_ACTUALIZADAS));
+
+// Lista que se pide al montar y se vuelve a pedir cada vez que se dispara `evento`.
+const useListaRecargable = (url, evento) => {
     const [options, setOptions] = useState([]);
     const token = useAuthStore((state) => state.token);
-    useEffect(() => { 
-        
-          fetch(`${URLAzure}/api/v01/ct/ocupacional/listadoEmpresasConRucMutisucursal/${sede}`,{
-          method: 'GET', 
-          headers: {
-              'Authorization': `Bearer ${token}`
-          },
-      })
-          .then(response => response.json())
-          .then((data) => {
-              setOptions(data);
-          })
-          .catch((error) => {
-              console.error('Error obteniendo opciones de tipo de documento:', error);
-          });
-      }, []);
-  
+    useEffect(() => {
+        let vigente = true;
+        const cargar = () =>
+            fetch(`${URLAzure}${url}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+            })
+                .then(response => response.json())
+                .then((data) => {
+                    if (vigente) setOptions(data);
+                })
+                .catch((error) => {
+                    console.error(`Error obteniendo ${url}:`, error);
+                });
+        cargar();
+        window.addEventListener(evento, cargar);
+        return () => {
+            vigente = false;
+            window.removeEventListener(evento, cargar);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [url, evento]);
+
     return options;
 }
 
-const ComboboxContratasMulti = (sede) => {
-    const [options, setOptions] = useState([]);
-    const token = useAuthStore((state) => state.token);
-    useEffect(() => { 
-        
-          fetch(`${URLAzure}/api/v01/ct/ocupacional/listadoContratasMutisucursal/${sede}`,{
-          method: 'GET', 
-          headers: {
-              'Authorization': `Bearer ${token}`
-          },
-      })
-          .then(response => response.json())
-          .then((data) => {
-              setOptions(data);
-          })
-          .catch((error) => {
-              console.error('Error obteniendo opciones de tipo de documento:', error);
-          });
-      }, []);
-  
-    return options;
-}
-const ComboboxContratasMultiConRUC = (sede) => {
-    const [options, setOptions] = useState([]);
-    const token = useAuthStore((state) => state.token);
-    useEffect(() => { 
-        
-          fetch(`${URLAzure}/api/v01/ct/ocupacional/listadoContratasMutisucursalNP/${sede}`,{
-          method: 'GET', 
-          headers: {
-              'Authorization': `Bearer ${token}`
-          },
-      })
-          .then(response => response.json())
-          .then((data) => {
-              setOptions(data);
-          })
-          .catch((error) => {
-              console.error('Error obteniendo opciones de tipo de documento:', error);
-          });
-      }, []);
-  
-    return options;
-}
+const ComboboxEmpresasMulti = (sede) =>
+    useListaRecargable(`/api/v01/ct/ocupacional/listadoEmpresasConRucMutisucursal/${sede}`, EVENTO_EMPRESAS_ACTUALIZADAS);
+
+const ComboboxContratasMulti = (sede) =>
+    useListaRecargable(`/api/v01/ct/ocupacional/listadoContratasMutisucursal/${sede}`, EVENTO_CONTRATAS_ACTUALIZADAS);
+
+const ComboboxContratasMultiConRUC = (sede) =>
+    useListaRecargable(`/api/v01/ct/ocupacional/listadoContratasMutisucursalNP/${sede}`, EVENTO_CONTRATAS_ACTUALIZADAS);
 
 const ComboboxMedicosMulti = (sede) => {
     const [options, setOptions] = useState([]);
@@ -563,4 +544,5 @@ const ComboboxPrecioExamenMulti = (sede,examen,token) => {
 export { ComboboxEstadoCivil,ComboboxDepartamentos, ComboboxProvincias, ComboboxDistritos, ComboboxContratasMultiConRUC,
     ComboboxSexo, ComboboxTipoDoc, ComboboxSedes, ComboboxNivelE, ComboboxProfesión, ComboboxEmpresas, ComboboxContratas,
     ComboboxFormaPago, ComboboxListAuth, ComboboxEmpresasMulti, ComboboxContratasMulti, ComboboxMedicosMulti, ComboboxPruebaMulti,
-    ComboboxCargoMulti, ComboboxAreaMulti, ComboboxExamenMMulti,ComboboxExplotacionMulti, ComboboxMineralMulti, ComboboxAlturaMulti, ComboboxPrecioExamenMulti }
+    ComboboxCargoMulti, ComboboxAreaMulti, ComboboxExamenMMulti,ComboboxExplotacionMulti, ComboboxMineralMulti, ComboboxAlturaMulti, ComboboxPrecioExamenMulti,
+    notificarEmpresasActualizadas, notificarContratasActualizadas }
