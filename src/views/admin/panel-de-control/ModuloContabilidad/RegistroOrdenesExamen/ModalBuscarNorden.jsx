@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import ModalBase from "../../ModuloSalud/components/ModalBase";
-import { buscarNorden } from "./controllerRegistroOrdenes";
+import { buscarNorden } from "../controllerContabilidad";
 
 const MINIMO_CARACTERES = 3;
 const ESPERA_BUSQUEDA_MS = 400;

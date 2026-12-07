@@ -2,17 +2,20 @@ import { useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { useAuthStore } from "../../../../../store/auth";
 import { leerExcelSynlab } from "./leerExcel";
-import { obtenerNordenPorDocumentos } from "./controllerRegistroOrdenes";
+import { LABORATORIOS, obtenerNordenPorDocumentos, registrarOrdenes } from "../controllerContabilidad";
+import AvisoPrueba from "../AvisoPrueba";
+import { mismoDni } from "../CheckDni";
+import { construirRegistro } from "./construirRegistro";
 import CeldaNorden from "./CeldaNorden";
 import TarjetaGuia from "./TarjetaGuia";
 import ModalBuscarNorden from "./ModalBuscarNorden";
-
-const LABORATORIOS = [{ value: "SYNLAB", label: "SynLab" }];
 
 const BOTON = "rounded px-4 py-2 font-semibold shadow disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function RegistroOrdenesExamen() {
     const token = useAuthStore((state) => state.token);
+    const usuario = useAuthStore((state) => state.userlogued?.sub ?? "");
+    const [guardando, setGuardando] = useState(false);
     const [laboratorio, setLaboratorio] = useState(LABORATORIOS[0].value);
     const [archivo, setArchivo] = useState("");
     const [filas, setFilas] = useState([]);
@@ -86,8 +89,28 @@ export default function RegistroOrdenesExamen() {
         asignarAutomaticamente(filasNuevas, id);
     };
 
+    const guardar = async () => {
+        const registro = construirRegistro({ filas, asignaciones, laboratorio, nombreArchivo: archivo, usuario });
+        setGuardando(true);
+        try {
+            await registrarOrdenes(registro, token);
+            cargaActual.current++;
+            setFilas([]);
+            setAsignaciones({});
+            setArchivo("");
+            setErrorLote("");
+            setEnResumen(false);
+            Swal.fire("Guardado", `Se registraron ${registro.ordenes.length} órdenes.`, "success");
+        } catch (error) {
+            Swal.fire("Error", error.message || "No se pudieron guardar las órdenes.", "error");
+        } finally {
+            setGuardando(false);
+        }
+    };
+
     return (
         <div className="mx-auto w-[95%]">
+            <AvisoPrueba />
             <div className="mb-4 flex flex-wrap items-end gap-4">
                 <label className="flex flex-col text-sm font-semibold">
                     Laboratorio
@@ -129,10 +152,12 @@ export default function RegistroOrdenesExamen() {
                                 key={guia}
                                 guia={guia}
                                 filas={filasGuia}
+                                coincideDni={(fila) => mismoDni(asignaciones[fila.clave]?.seleccion?.dni, fila.documentoLimpio)}
                                 sinNorden={new Set(filasGuia.filter((fila) => !asignaciones[fila.clave]?.seleccion).map((fila) => fila.clave)).size}
                                 renderNorden={(fila) => (
                                     <CeldaNorden
                                         asignacion={asignaciones[fila.clave]}
+                                        documentoFila={fila.documentoLimpio}
                                         cargando={cargando && Boolean(fila.documentoLimpio)}
                                         soloLectura={enResumen}
                                         onElegir={(seleccion) => asignar(fila.clave, { ...asignaciones[fila.clave], seleccion })}
@@ -147,8 +172,11 @@ export default function RegistroOrdenesExamen() {
                     <div className="mt-4 flex justify-end gap-3">
                         {enResumen ? (
                             <>
-                                <span className="py-2 text-sm text-gray-500">Revisión final. El guardado aún no está habilitado.</span>
-                                <button type="button" onClick={() => setEnResumen(false)} className={`${BOTON} bg-gray-200 text-gray-700`}>Volver a editar</button>
+                                <span className="py-2 text-sm text-gray-500">Revise las órdenes antes de guardar.</span>
+                                <button type="button" disabled={guardando} onClick={() => setEnResumen(false)} className={`${BOTON} bg-gray-200 text-gray-700`}>Volver a editar</button>
+                                <button type="button" disabled={guardando || !completo} onClick={guardar} className={`${BOTON} bg-emerald-600 text-white`}>
+                                    {guardando ? "Guardando..." : "Guardar"}
+                                </button>
                             </>
                         ) : (
                             <button type="button" disabled={!completo} onClick={() => setEnResumen(true)} className={`${BOTON} bg-primario text-white`}>
