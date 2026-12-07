@@ -1,14 +1,32 @@
+import { Loading } from '../../../../components/Loading';
 import { Barra, COLUMNAS_ERROR, Contadores, Tabla } from './CargaMasivaUI';
 import { unirErrores } from './cargaMasivaUtils';
 
+const MENSAJES_CARGA = {
+  enviando: 'Enviando archivos…',
+  procesando: 'Procesando en el servidor…',
+};
+
 // Avance de la carga en curso y resultado final.
-const ProgresoCarga = ({ fase, lote, total, enviados, rechazos, noEnviados, aviso }) => {
+const ProgresoCarga = ({ fase, lote, total, enviados, rechazos, noEnviados, aviso, generandoPDF }) => {
   const terminado = fase === 'terminado';
   const errores = unirErrores(lote?.errores ?? [], rechazos);
   const sinErrores = terminado && lote && !errores.length && !noEnviados.length;
+  // El loading se mantiene desde que inicia la carga hasta que el reporte queda listo
+  const mensajeCarga = MENSAJES_CARGA[fase] ?? (generandoPDF ? 'Generando reporte PDF…' : '');
 
   return (
     <div className="space-y-4" aria-live="polite">
+      {mensajeCarga && (
+        <div>
+          {/* Loading ocupa todo su contenedor: se limita para no tapar el avance */}
+          <div className="relative h-[120px] overflow-hidden rounded">
+            <Loading />
+          </div>
+          <p className="mt-1 text-center font-semibold">{mensajeCarga}</p>
+        </div>
+      )}
+
       <Barra titulo="Envío de archivos" porcentaje={total ? Math.round((enviados / total) * 100) : 0} detalle={`${enviados} de ${total}`} />
       <Barra
         titulo="Procesamiento"

@@ -2,8 +2,9 @@
 export const EXTENSIONES_PERMITIDAS = ['pdf', 'jpg', 'jpeg', 'png'];
 export const MAX_MB_ARCHIVO = 20;
 export const MAX_ARCHIVOS_POR_ENVIO = 50;
-// Tope propio para que un grupo de archivos pesados no genere una petición gigante.
-const MAX_MB_POR_ENVIO = 100;
+// El backend de pruebas devolvió 502 con envíos de 27 MB y 79 MB, por eso cada grupo se mantiene pequeño.
+// Un archivo más pesado que este tope viaja solo.
+const MAX_MB_POR_ENVIO = 10;
 export const SERVIDOR = 'AZURE';
 export const SEDE_POR_DEFECTO = 'T-NP';
 
@@ -70,5 +71,20 @@ export const ESTADOS_DETALLE = {
 
 export const ACCIONES = { CREADO: 'Creado', ACTUALIZADO: 'Actualizado' };
 
-export const formatearFechaHora = (valor) =>
-  valor ? new Date(valor).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'medium' }) : '—';
+// El backend manda las fechas en UTC pero sin indicarlo; sin la "Z" se leerían como hora local (5 horas de más).
+const TIENE_ZONA = /(Z|[+-]\d{2}:?\d{2})$/;
+
+export const formatearFechaHora = (valor) => {
+  if (!valor) return '—';
+  const fecha = new Date(TIENE_ZONA.test(valor) ? valor : `${valor}Z`);
+  return fecha.toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'medium' });
+};
+
+// El historial manda la fecha y la hora separadas ("2026-12-07" y "7:14:20 PM"), también en UTC.
+export const formatearFechaYHora = (fecha, hora) => {
+  const partes = String(hora ?? '').match(/^(\d{1,2}):(\d{2}):(\d{2})\s*([AP])/i);
+  if (!fecha || !partes) return [fecha, hora].filter(Boolean).join(' ') || '—';
+  const [, h, minutos, segundos, meridiano] = partes;
+  const hora24 = (Number(h) % 12) + (meridiano.toUpperCase() === 'P' ? 12 : 0);
+  return formatearFechaHora(`${fecha}T${String(hora24).padStart(2, '0')}:${minutos}:${segundos}`);
+};

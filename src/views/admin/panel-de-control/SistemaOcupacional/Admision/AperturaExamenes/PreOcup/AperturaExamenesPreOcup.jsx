@@ -27,6 +27,7 @@ import ModalPreCarga from '../modals/modalPreCargaTable/ModalPreCargaTable.jsx';
 import ReportePacientes from '../modals/modalReportePacientes/ModalReportePacientes.jsx';
 import ReportePacientes2 from '../modals/modalReportePacientes2/ModalReportePacientes2.jsx';
 import ModalContabilidad from '../modals/modalContabilidad/ModalContabilidad.jsx';
+import { contratasConRuc, rucDe, unirSinDuplicados } from '../opcionesEmpresa.js';
 import TablaHistorias from './TablaHistorias.jsx';
 import { useListadoHistorias } from './useListadoHistorias.js';
 import { imprimirHojaDeRuta } from './hojaDeRuta.js';
@@ -65,7 +66,7 @@ const errorSiNoEstaEnLista = (valor, lista, nombre) => {
 
 // Apertura de exámenes ocupacionales (PreOcupacional)
 const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued, ChangeDNI, tienePermisoEnVista }) => {
-  const { EmpresasMulti, ContrataMulti, MedicosMulti, CargosMulti, AreaMulti, ExamenMulti, ExplotacionMulti, MineralMulti, AlturaMulti, FormaPago, ListAuth } = listas;
+  const { EmpresasMulti, ContrataMulti, ContrataMultiNP, MedicosMulti, CargosMulti, AreaMulti, ExamenMulti, ExplotacionMulti, MineralMulti, AlturaMulti, FormaPago, ListAuth } = listas;
 
   // — Estado del formulario —
   const [datos, setDatos] = useState(() => ({ ...crearDatosIniciales(), codPa: DNIG ? String(DNIG) : '' }));
@@ -83,9 +84,13 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
   const [resumen, setResumen] = useState({ completos: '—', faltantes: '—' });
 
   // Una historia cargada desde la tabla queda bloqueada hasta "Habilitar edición"; al cargar otra se vuelve a bloquear
-  // Listas contra las que se validan Empresa y Contrata: las del backend + las recién creadas desde los modales
-  const listaEmpresas = useMemo(() => [...(Array.isArray(EmpresasMulti) ? EmpresasMulti : []), ...agregadas.empresas], [EmpresasMulti, agregadas.empresas]);
-  const listaContratas = useMemo(() => [...(Array.isArray(ContrataMulti) ? ContrataMulti : []), ...agregadas.contratas], [ContrataMulti, agregadas.contratas]);
+  // Listas contra las que se validan Empresa y Contrata: las del backend (se recargan solas al registrar/editar
+  // desde los modales) + las elegidas en los modales mientras llega la recarga
+  const listaEmpresas = useMemo(() => unirSinDuplicados(EmpresasMulti, agregadas.empresas), [EmpresasMulti, agregadas.empresas]);
+  const listaContratas = useMemo(
+    () => contratasConRuc(unirSinDuplicados(ContrataMulti, agregadas.contratas), ContrataMultiNP),
+    [ContrataMulti, ContrataMultiNP, agregadas.contratas]
+  );
   const errorEmpresa = errorSiNoEstaEnLista(datos.razonEmpresa, listaEmpresas, 'Empresa');
   const errorContrata = errorSiNoEstaEnLista(datos.razonContrata, listaContratas, 'Contrata');
 
@@ -448,7 +453,11 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
               onChange={(v) => setCampo('razonEmpresa', v)}
               onSelect={(o) => setDatos((d) => ({ ...d, razonEmpresa: o.mensaje, rucEmpresa: o.rucEmpresa }))}
               options={listaEmpresas}
-              placeholder="Escribe para buscar empresa..."
+              getDetalle={rucDe}
+              detallePrefijo="RUC"
+              mostrarTodo
+              multilinea
+              placeholder="Buscar por RUC o razón social..."
               nextFocusId="razonContrata"
               disabled={camposDeshabilitados}
               labelWidth={LABEL}
@@ -469,7 +478,11 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
               onChange={(v) => setCampo('razonContrata', v)}
               onSelect={(o) => setCampo('razonContrata', o.mensaje)}
               options={listaContratas}
-              placeholder="Escribe para buscar contrata..."
+              getDetalle={rucDe}
+              detallePrefijo="RUC"
+              mostrarTodo
+              multilinea
+              placeholder="Buscar por RUC o razón social..."
               nextFocusId="n_medico"
               disabled={camposDeshabilitados}
               labelWidth={LABEL}
@@ -821,8 +834,8 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
           Swal={Swal}
           Get={getFetch}
           token={token}
-          GetRazonS={(nombre) => {
-            setAgregadas((a) => ({ ...a, contratas: [...a.contratas, { id: `nueva-${nombre}`, mensaje: nombre }] }));
+          GetRazonS={(nombre, ruc) => {
+            setAgregadas((a) => ({ ...a, contratas: [...a.contratas, { id: `nueva-${nombre}`, mensaje: nombre, rucContrata: ruc }] }));
             setCampo('razonContrata', nombre);
           }}
         />

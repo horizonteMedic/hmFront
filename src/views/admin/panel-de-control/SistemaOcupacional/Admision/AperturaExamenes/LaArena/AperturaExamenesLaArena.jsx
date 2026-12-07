@@ -22,6 +22,7 @@ import ModalPreCarga from '../modals/modalPreCargaTable/ModalPreCargaTable.jsx';
 import ReportePacientes from '../modals/modalReportePacientes/ModalReportePacientes.jsx';
 import ReportePacientes2 from '../modals/modalReportePacientes2/ModalReportePacientes2.jsx';
 import ModalContabilidad from '../modals/modalContabilidad/ModalContabilidad.jsx';
+import { contratasConRuc, rucDe, unirSinDuplicados } from '../opcionesEmpresa.js';
 import TablaHistorias from './TablaHistorias.jsx';
 import { useListadoHistorias } from './useListadoHistorias.js';
 import { imprimirHojaDeRuta } from './hojaDeRuta.js';
@@ -49,7 +50,8 @@ const normalizar = (valor) => String(valor ?? '').trim().toUpperCase();
 
 // Apertura de exámenes ocupacionales exclusiva de LA ARENA S.A.
 const AperturaExamenesLaArena = ({ listas, DNIG, selectedSede, token, userlogued, ChangeDNI }) => {
-  const { EmpresasMulti, ContrataMulti, MedicosMulti, CargosMulti, AreaMulti, ExplotacionMulti, MineralMulti, AlturaMulti, ListAuth } = listas;
+  const { EmpresasMulti, ContrataMulti, ContrataMultiNP, MedicosMulti, CargosMulti, AreaMulti, ExplotacionMulti, MineralMulti, AlturaMulti, ListAuth } = listas;
+  const listaContratas = useMemo(() => contratasConRuc(unirSinDuplicados(ContrataMulti), ContrataMultiNP), [ContrataMulti, ContrataMultiNP]);
 
   // Empresa tal como viene en la lista del backend (nombre exacto y RUC)
   const empresa = useMemo(() => {
@@ -469,8 +471,12 @@ const AperturaExamenesLaArena = ({ listas, DNIG, selectedSede, token, userlogued
               value={datos.razonContrata}
               onChange={(v) => setCampo('razonContrata', v)}
               onSelect={(o) => setCampo('razonContrata', o.mensaje)}
-              options={ContrataMulti}
-              placeholder="Escribe para buscar contrata..."
+              options={listaContratas}
+              getDetalle={rucDe}
+              detallePrefijo="RUC"
+              mostrarTodo
+              multilinea
+              placeholder="Buscar por RUC o razón social..."
               nextFocusId="n_medico"
               disabled={camposDeshabilitados}
               labelWidth={LABEL}

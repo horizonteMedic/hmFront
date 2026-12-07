@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { consultarLote, detalleLote } from './cargaMasivaService';
+import { detalleLote } from './cargaMasivaService';
 import { ACCIONES, formatearFechaHora, MAX_MB_ARCHIVO, unirErrores } from './cargaMasivaUtils';
 
 const cargarLogo = () =>
@@ -35,18 +35,19 @@ const tabla = (doc, y, titulo, columnas, filas, color) => {
   return doc.lastAutoTable.finalY + 10;
 };
 
-// PDF de un lote. `rechazos` y `omitidos` agregan lo que el lote no registra
-// (rechazos inmediatos y archivos que nunca se llegaron a enviar).
-export const descargarReporteLote = async (loteId, token, { rechazos = [], omitidos = [] } = {}) => {
-  const [lote, correctos, fallidos, logo] = await Promise.all([
-    consultarLote(loteId, token, { incluirErrores: false }),
+// PDF de un lote. Recibe el resumen que la pantalla ya consultó; `rechazos` y `omitidos` agregan
+// lo que el lote no registra (rechazos inmediatos y archivos que nunca se llegaron a enviar).
+export const descargarReporteLote = async (lote, token, { rechazos = [], omitidos = [] } = {}) => {
+  const { loteId } = lote;
+  const [correctos, fallidos, logo] = await Promise.all([
     detalleLote(loteId, 'OK', token),
     detalleLote(loteId, 'ERROR', token),
     cargarLogo(),
   ]);
 
   const doc = new jsPDF();
-  if (logo) doc.addImage(logo, 'PNG', 10, 10, 50, 15);
+  // Con compresión: sin ella el logo hace que el PDF pese unos 10 MB
+  if (logo) doc.addImage(logo, 'PNG', 10, 10, 50, 15, undefined, 'FAST');
 
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');

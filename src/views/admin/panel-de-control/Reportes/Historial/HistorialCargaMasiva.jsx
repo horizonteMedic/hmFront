@@ -5,8 +5,8 @@ import InputTextOneLine from '../../../../components/reusableComponents/InputTex
 import { SelectField } from '../../../../components/reusableComponents/InputSelect';
 import { BOTON_BASE } from '../ReporteUI';
 import { COLUMNAS_ERROR, ModalCarga, Pill, Tabla } from '../DataUploadModal/CargaMasivaUI';
-import { listarCodigosError, listarErrores, listarLotes } from '../DataUploadModal/cargaMasivaService';
-import { ESTADOS_LOTE, formatearFechaHora } from '../DataUploadModal/cargaMasivaUtils';
+import { listarCodigosError, listarErrores, listarHistorial } from '../DataUploadModal/cargaMasivaService';
+import { ESTADOS_LOTE, formatearFechaHora, formatearFechaYHora } from '../DataUploadModal/cargaMasivaUtils';
 import DetalleLote from './DetalleLote';
 import Historial from './Historial';
 
@@ -16,7 +16,15 @@ const fechaISO = (fecha) => fecha.toLocaleDateString('en-CA', { timeZone: 'Ameri
 const filtrosIniciales = () => {
   const desde = new Date();
   desde.setMonth(desde.getMonth() - 3);
-  return { desde: fechaISO(desde), hasta: fechaISO(new Date()), codigoSede: '', usuario: '', estado: '', codigoError: '', loteId: '' };
+  return { desde: fechaISO(desde), hasta: fechaISO(new Date()), codigoSede: '', usuario: '', codigoError: '', loteId: '' };
+};
+
+const PAGINA_VACIA = { content: [], totalElements: 0, totalPages: 0 };
+
+// El historial llega como lista completa y se pagina aquí; los errores ya vienen paginados (content).
+const aPagina = (res, page, size) => {
+  if (!Array.isArray(res)) return { ...PAGINA_VACIA, ...res };
+  return { content: res.slice(page * size, (page + 1) * size), totalElements: res.length, totalPages: Math.ceil(res.length / size) };
 };
 
 // El formato de cada código es un objeto { clave: texto }; se toma el código y, si viene, su descripción.
@@ -30,18 +38,17 @@ const VISTAS = {
   lotes: {
     titulo: 'Subidas',
     size: 20,
-    consultar: listarLotes,
-    filtros: ['desde', 'hasta', 'codigoSede', 'usuario', 'estado'],
+    consultar: listarHistorial,
+    filtros: ['desde', 'hasta', 'usuario'],
+    requiereFechas: true,
     columnas: [
       { titulo: 'Lote', render: (l) => l.loteId },
-      { titulo: 'Fecha y hora', render: (l) => formatearFechaHora(l.fechaInicio) },
-      { titulo: 'Sede', render: (l) => l.codigoSede },
-      { titulo: 'Usuario', render: (l) => l.usuario },
+      { titulo: 'Fecha y hora', render: (l) => formatearFechaYHora(l.fechaRegistro, l.horaRegistro) },
+      { titulo: 'Usuario', render: (l) => l.usuarioRegistro },
       { titulo: 'Estado', render: (l) => <Pill estado={ESTADOS_LOTE[l.estado]} /> },
       { titulo: 'Total', clase: 'text-center font-semibold', render: (l) => l.totalArchivos },
-      { titulo: 'Correctos', clase: 'text-center font-semibold text-green-600', render: (l) => l.exitosos },
-      { titulo: 'Fallidos', clase: 'text-center font-semibold text-red-600', render: (l) => l.fallidos },
-      { titulo: 'Duración', render: (l) => l.duracionLegible || '—' },
+      { titulo: 'Correctos', clase: 'text-center font-semibold text-green-600', render: (l) => l.archivosSubidos },
+      { titulo: 'Fallidos', clase: 'text-center font-semibold text-red-600', render: (l) => l.noSubidos },
     ],
   },
   errores: {
@@ -71,7 +78,7 @@ const HistorialCargaMasiva = ({ closeModal, token, user, Sedes = [] }) => {
   const [form, setForm] = useState(filtrosIniciales);
   // La consulta solo cambia al buscar, cambiar de pestaña o de página
   const [consulta, setConsulta] = useState(() => ({ filtros: filtrosIniciales(), page: 0 }));
-  const [pagina, setPagina] = useState({ content: [], totalElements: 0, totalPages: 0 });
+  const [pagina, setPagina] = useState(PAGINA_VACIA);
   const [codigos, setCodigos] = useState([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
@@ -89,16 +96,22 @@ const HistorialCargaMasiva = ({ closeModal, token, user, Sedes = [] }) => {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    const { consultar, size, filtros: nombres } = VISTAS[vista];
+    const { consultar, size, filtros: nombres, requiereFechas } = VISTAS[vista];
     const filtros = Object.fromEntries(nombres.map((nombre) => [nombre, consulta.filtros[nombre].trim()]));
+    if (requiereFechas && !(filtros.desde && filtros.hasta)) {
+      setPagina(PAGINA_VACIA);
+      setError('Las fechas Desde y Hasta son obligatorias.');
+      setCargando(false);
+      return undefined;
+    }
     setCargando(true);
     setError('');
     consultar({ ...filtros, page: consulta.page, size }, token, signal)
-      .then((res) => setPagina(res))
+      .then((res) => setPagina(aPagina(res, consulta.page, size)))
       .catch((err) => {
         if (signal.aborted) return;
         setError(err.message);
-        setPagina({ content: [], totalElements: 0, totalPages: 0 });
+        setPagina(PAGINA_VACIA);
       })
       .finally(() => { if (!signal.aborted) setCargando(false); });
     return () => controller.abort();
@@ -118,7 +131,7 @@ const HistorialCargaMasiva = ({ closeModal, token, user, Sedes = [] }) => {
 
   const cambiarVista = (nueva) => {
     if (nueva === vista) return;
-    setPagina({ content: [], totalElements: 0, totalPages: 0 });
+    setPagina(PAGINA_VACIA);
     setConsulta((prev) => ({ ...prev, page: 0 }));
     setVista(nueva);
   };
@@ -160,26 +173,17 @@ const HistorialCargaMasiva = ({ closeModal, token, user, Sedes = [] }) => {
           <form onSubmit={buscar} className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <InputTextOneLine label="Desde" name="desde" type="date" labelOnTop value={form.desde} onChange={cambiar} />
             <InputTextOneLine label="Hasta" name="hasta" type="date" labelOnTop value={form.hasta} onChange={cambiar} />
-            <SelectField
-              label="Sede"
-              name="codigoSede"
-              placeholder="Todas"
-              value={form.codigoSede}
-              options={Sedes.map((s) => ({ value: s.cod_sede, label: s.nombre_sede }))}
-              onChange={cambiar}
-            />
             <InputTextOneLine label="Usuario" name="usuario" labelOnTop value={form.usuario} onChange={cambiar} />
-            {vista === 'lotes' ? (
-              <SelectField
-                label="Estado"
-                name="estado"
-                placeholder="Todos"
-                value={form.estado}
-                options={Object.entries(ESTADOS_LOTE).map(([value, { label }]) => ({ value, label }))}
-                onChange={cambiar}
-              />
-            ) : (
+            {vista === 'errores' && (
               <>
+                <SelectField
+                  label="Sede"
+                  name="codigoSede"
+                  placeholder="Todas"
+                  value={form.codigoSede}
+                  options={Sedes.map((s) => ({ value: s.cod_sede, label: s.nombre_sede }))}
+                  onChange={cambiar}
+                />
                 <SelectField label="Código de error" name="codigoError" placeholder="Todos" value={form.codigoError} options={codigos} onChange={cambiar} />
                 <InputTextOneLine label="N° de lote" name="loteId" type="number" labelOnTop value={form.loteId} onChange={cambiar} />
               </>

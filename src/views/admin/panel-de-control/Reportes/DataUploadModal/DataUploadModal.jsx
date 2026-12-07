@@ -75,7 +75,7 @@ const DataUploadModal = ({ closeModal, Sedes = [], user, conTipoArchivo = false 
   const descargarPDF = async (resultado) => {
     setGenerandoPDF(true);
     try {
-      await descargarReporteLote(resultado.lote.loteId, useAuthStore.getState().token, {
+      await descargarReporteLote(resultado.lote, useAuthStore.getState().token, {
         rechazos: resultado.rechazos,
         omitidos: [
           ...invalidos.map((a) => ({ nombre: a.nombre, motivo: a.motivo })),
@@ -203,7 +203,7 @@ const DataUploadModal = ({ closeModal, Sedes = [], user, conTipoArchivo = false 
         </>
       )}
 
-      {enCarga && <ProgresoCarga {...carga} />}
+      {enCarga && <ProgresoCarga {...carga} generandoPDF={generandoPDF} />}
 
       {terminado && (
         <div className="flex flex-wrap justify-end gap-2">
