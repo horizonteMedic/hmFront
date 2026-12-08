@@ -1,5 +1,9 @@
 import { agregarHojaTabla, crearLibro, nombreSeguro } from "../../utils/excelReporte";
 import { getMedicamentos } from "../ProductosEnInventario/controllerProductosEnInventario";
+import { getJson } from "../../utils/apiSalud";
+import { construirLibroDetalleEntrega, nombreArchivoDetalleEntrega } from "./libroDetalleEntrega";
+
+const URL_DETALLE_ENTREGA = "/api/reportes/medicamentos-paciente";
 
 const columnas = [
     { key: "id", label: "ID", ancho: 8 },
@@ -27,4 +31,21 @@ export const generarReporteMedicamentos = async ({ token, campania }) => {
     });
 
     return { libro, nombreArchivo: `Medicamentos_${nombreSeguro(campania.codigo)}_${fecha.replace(/\//g, "-")}.xlsx` };
+};
+
+// Detalle de entrega: por paciente, cada especialidad con los medicamentos entregados, unidades y costo
+// (formato en libroDetalleEntrega.js). Las fechas son opcionales: sin ellas trae toda la campaña.
+// Devuelve null si no hay entregas.
+export const generarReporteDetalleEntrega = async ({ token, campania, fechaDesde, fechaHasta }) => {
+    const params = new URLSearchParams({ codigoCampania: campania.codigo });
+    if (fechaDesde) params.set("fechaDesde", fechaDesde);
+    if (fechaHasta) params.set("fechaHasta", fechaHasta);
+    const respuesta = await getJson(
+        `${URL_DETALLE_ENTREGA}?${params}`,
+        token,
+        "No se pudo consultar el detalle de entrega de medicamentos"
+    );
+    const libro = construirLibroDetalleEntrega(respuesta);
+    if (!libro) return null;
+    return { libro, nombreArchivo: nombreArchivoDetalleEntrega(campania, respuesta) };
 };
