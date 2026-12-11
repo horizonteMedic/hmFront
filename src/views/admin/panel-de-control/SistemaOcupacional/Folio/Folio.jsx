@@ -1118,7 +1118,7 @@ const Folio = () => {
                         ))}
                     </select>
                 </div>
-                {selectedSede && selectedSede == "CMPA" && <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4">
                     <InputTextOneLine
                         label="Fecha Personalizada"
                         name="fechaPersonalizada"
@@ -1141,7 +1141,7 @@ const Folio = () => {
                             ? (form.diasVencimientoPersonalizado ? `Vence en ${form.diasVencimientoPersonalizado} día(s)` : "Vence en 1 año (por defecto)")
                             : "Opcional: reemplaza la fecha de todos los exámenes al generar el folio"}
                     </span> */}
-                </div>}
+                </div>
 
                 <div className="w-full flex  justify-between items-center px-2">
                     <div className="flex items-center gap-2">

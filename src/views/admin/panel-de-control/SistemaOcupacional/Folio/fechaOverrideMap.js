@@ -1,4 +1,4 @@
-import { addDays, addYears, format, parse } from "date-fns";
+import { addDays, addMonths, addYears, differenceInCalendarDays, differenceInCalendarMonths, format, isSameDay, parse } from "date-fns";
 
 // Mapa tabla -> nombres de campo de fecha usados por cada reporte del folio.
 // Generado a partir de los componentes en src/views/jaspers (ver reportesMap.js).
@@ -64,9 +64,9 @@ export const TABLA_FECHA_MAP = {
     "etanol_saliva": { fechaField: "fecha", vencimientoField: null }, // ETANOL EN SALIVA
     "evaluacion_musculo_esqueletica": { fechaField: "fechaExamen", vencimientoField: null }, // EVALUACION MUSCULO ESQUELETICA
     "evaluacion_musculo_esqueletica2021": { fechaField: "fechaExamen", vencimientoField: null }, // EVALUACION MUSCULO ESQUELETICA BOROO
-    "evaluacion_psicologica_poderosa_caliente": { fechaField: "fechaEntrevista", vencimientoField: null }, // INFORME PSICOLOGICO DE PODEROSA LICENCIA PARA OPERAR - CALIENTE
-    "evaluacion_psicologica_poderosa_licencia": { fechaField: "fechaEntrevista", vencimientoField: null }, // INFORME PSICOLOGICO DE PODEROSA LICENCIA PARA OPERAR - LICENCIA
-    "evaluacion_psicologica_poderosa_normal": { fechaField: "fechaEntrevista", vencimientoField: null }, // INFORME PSICOLOGICO DE PODEROSA LICENCIA PARA OPERAR - NORMAL
+    "evaluacion_psicologica_poderosa_caliente": { fechaField: "fechaEntrevista", vencimientoField: null, extraFechaFields: ["fechaExamen"] }, // INFORME PSICOLOGICO DE PODEROSA LICENCIA PARA OPERAR - CALIENTE
+    "evaluacion_psicologica_poderosa_licencia": { fechaField: "fechaEntrevista", vencimientoField: null, extraFechaFields: ["fechaExamen"] }, // INFORME PSICOLOGICO DE PODEROSA LICENCIA PARA OPERAR - LICENCIA
+    "evaluacion_psicologica_poderosa_normal": { fechaField: "fechaEntrevista", vencimientoField: null, extraFechaFields: ["fechaExamen"] }, // INFORME PSICOLOGICO DE PODEROSA LICENCIA PARA OPERAR - NORMAL
     "exam_complementarios": { fechaField: "fechaRegistro", vencimientoField: null }, // EXAMENES COMPLEMENTARIOS
     "ficha_datos_paciente": { fechaField: "fechaIngreso", vencimientoField: null }, // FICHA DATOS PACIENTE
     "ficha_psicologica_anexo02": { fechaField: "fechaExamen_fecha", vencimientoField: null }, // PSICOLOGIA ANEXO 02
@@ -96,7 +96,7 @@ export const TABLA_FECHA_MAP = {
     "lgonadotropina": { fechaField: "fecha", vencimientoField: null }, // INMUNOLOGIA - GONADOTROPINA
     "lhepatitis": { fechaField: "fecha", vencimientoField: null }, // INMUNOLOGIA - HEPATITIS A
     "microbiologia": { fechaField: "fecha", vencimientoField: null }, // INMUNOLOGIA BK-KOH
-    "odontograma": { fechaField: "fechaExamen", vencimientoField: null }, // ODONTROGRAMA
+    "odontograma": { fechaField: "fechaExamen", vencimientoField: null, extraFechaFields: ["fechaOd"] }, // ODONTROGRAMA
     "oftalmologia2021": { fechaField: "fechaOf", vencimientoField: null }, // OFTALMOLOGIA
     "oit": { fechaField: "fradiografia", vencimientoField: null, extraFechaFields: ["flectura"] }, // OIT
     "panel10d": { fechaField: "fecha", vencimientoField: null }, // PANEL 10D
@@ -121,10 +121,47 @@ export const TABLA_FECHA_MAP = {
     "toxicologia": { fechaField: "fecha", vencimientoField: null }, // PANEL 5D
     "trastornos_personalidad": { fechaField: "fechaRegistro", vencimientoField: null }, // TRANSTORNO PERSONALIDAD PSICOLOGIA
     "triaje": { fechaField: "fecha_triaje", vencimientoField: null }, // INFORME TRIAJE
+    "consentimiento_rayosx": { fechaField: "fecha", vencimientoField: null }, // CONSENTIMIENTO DE TOMA RADIOGRAFICA EN MUJERES EN EDAD FERTIL
+    "examen_inmunologico": { fechaField: "fechaExamen", vencimientoField: null }, // PRUEBA CUALITATIVA / CUANTITATIVA DE ANTIGENOS
+    "funcion_abs": { fechaField: "fechaAbs", vencimientoField: null, extraFechaFields: ["fecha"] }, // ESPIROMETRIA - CUESTIONARIO PLATINO
     "vih": { fechaField: "fecha", vencimientoField: null }, // INMUNOLOGIA - VIH
 };
 
 const DATE_FORMAT = "yyyy-MM-dd";
+
+function getByPath(obj, path) {
+    return path.split(".").reduce((acc, key) => (acc == null ? undefined : acc[key]), obj);
+}
+
+// Interpreta fechas del backend: yyyy-MM-dd (con o sin hora) o dd/MM/yyyy. Devuelve Date o null.
+function parseFechaFlexible(valor) {
+    if (!valor || typeof valor !== "string") return null;
+    const texto = valor.trim();
+    let match = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+        const fecha = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        return Number.isNaN(fecha.getTime()) ? null : fecha;
+    }
+    match = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (match) {
+        const fecha = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+        return Number.isNaN(fecha.getTime()) ? null : fecha;
+    }
+    return null;
+}
+
+// Aplica a la nueva fecha el mismo intervalo que había entre la fecha y el vencimiento originales.
+// Si el intervalo son meses completos (ej: 1 año) se suman meses, para que caiga el mismo día;
+// si no, se suman los días exactos. Devuelve null si no se pudo determinar el intervalo.
+function calcularVencimientoConservandoPlazo(fechaOriginal, vencimientoOriginal, fechaNueva) {
+    if (!fechaOriginal || !vencimientoOriginal) return null;
+    const meses = differenceInCalendarMonths(vencimientoOriginal, fechaOriginal);
+    if (meses > 0 && isSameDay(addMonths(fechaOriginal, meses), vencimientoOriginal)) {
+        return addMonths(fechaNueva, meses);
+    }
+    const dias = differenceInCalendarDays(vencimientoOriginal, fechaOriginal);
+    return dias >= 0 ? addDays(fechaNueva, dias) : null;
+}
 
 function setByPath(obj, path, value) {
     const keys = path.split(".");
@@ -147,7 +184,7 @@ function setByPath(obj, path, value) {
  * @param {object} data - datos ya obtenidos del backend para el reporte
  * @param {string} tabla - examen.tabla del catálogo del folio
  * @param {string} fechaPersonalizada - fecha en formato yyyy-MM-dd (la que entrega <input type="date">)
- * @param {number|string} [diasVencimiento] - días a sumar para el vencimiento; si se omite se usa 1 año exacto
+ * @param {number|string} [diasVencimiento] - días a sumar para el vencimiento; si se omite se conserva el plazo original del reporte (o 1 año si no se puede leer)
  */
 export function aplicarFechaPersonalizada(data, tabla, fechaPersonalizada, diasVencimiento) {
     if (!data || !fechaPersonalizada || !tabla) return data;
@@ -157,6 +194,14 @@ export function aplicarFechaPersonalizada(data, tabla, fechaPersonalizada, diasV
 
     const fechaBase = parse(fechaPersonalizada, DATE_FORMAT, new Date());
     if (Number.isNaN(fechaBase.getTime())) return data;
+
+    // Se lee el plazo original ANTES de sobrescribir las fechas
+    const fechaOriginal = [mapping.fechaField, ...(mapping.extraFechaFields ?? [])]
+        .map((campo) => parseFechaFlexible(getByPath(data, campo)))
+        .find(Boolean) ?? null;
+    const vencimientoOriginal = mapping.vencimientoField
+        ? parseFechaFlexible(getByPath(data, mapping.vencimientoField))
+        : null;
 
     let resultado = data;
 
@@ -173,9 +218,11 @@ export function aplicarFechaPersonalizada(data, tabla, fechaPersonalizada, diasV
             ? Number(diasVencimiento)
             : null;
 
+        // Prioridad: días indicados a mano > mismo plazo del reporte original > 1 año
         const fechaVencimiento = Number.isFinite(dias) && dias > 0
             ? addDays(fechaBase, dias)
-            : addYears(fechaBase, 1);
+            : calcularVencimientoConservandoPlazo(fechaOriginal, vencimientoOriginal, fechaBase)
+                ?? addYears(fechaBase, 1);
 
         resultado = setByPath(resultado, mapping.vencimientoField, format(fechaVencimiento, DATE_FORMAT));
     }
