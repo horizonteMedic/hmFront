@@ -3,7 +3,6 @@ import Swal from "sweetalert2";
 import { useAuthStore } from "../../../../../store/auth";
 import { leerExcelSynlab } from "./leerExcel";
 import { LABORATORIOS, obtenerNordenPorDocumentos, registrarOrdenes } from "../controllerContabilidad";
-import AvisoPrueba from "../AvisoPrueba";
 import { mismoDni } from "../CheckDni";
 import { construirRegistro } from "./construirRegistro";
 import CeldaNorden from "./CeldaNorden";
@@ -110,7 +109,6 @@ export default function RegistroOrdenesExamen() {
 
     return (
         <div className="mx-auto w-[95%]">
-            <AvisoPrueba />
             <div className="mb-4 flex flex-wrap items-end gap-4">
                 <label className="flex flex-col text-sm font-semibold">
                     Laboratorio

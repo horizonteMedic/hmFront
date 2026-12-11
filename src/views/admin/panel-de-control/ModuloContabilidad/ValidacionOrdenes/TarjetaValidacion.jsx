@@ -15,7 +15,7 @@ const COLUMNAS = [
     ["Registro", "11%"], ["Aprobación", "11%"], ["Estado", "7%"], ["Acción", "7%"],
 ];
 
-const BOTON_ACCION = "flex h-8 w-8 items-center justify-center rounded-lg border disabled:cursor-not-allowed";
+const BOTON_ACCION = "flex h-8 w-8 items-center justify-center rounded-lg border disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValidar }) {
     const [primera] = ordenes;
@@ -27,7 +27,7 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                     <FontAwesomeIcon icon={faFileInvoice} />
                 </span>
                 <h3 className="m-0 text-base font-bold text-indigo-950">Guía {guia || "sin número"}</h3>
-                <span className="text-sm text-slate-500">{primera.cliente}</span>
+                {primera.cliente && <span className="text-sm text-slate-500">{primera.cliente}</span>}
             </header>
 
             <div className="overflow-x-auto">
@@ -44,6 +44,7 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                         {ordenes.map((orden) => {
                             const estado = ESTADOS[orden.estado] ?? ESTADOS.PENDIENTE;
                             const coincide = mismoDni(orden.nordenDni, orden.documentoLimpio);
+                            const pendiente = orden.estado === "PENDIENTE"; // el backend solo valida órdenes pendientes
                             return (
                                 <tr key={orden.id} className="hover:bg-indigo-50/40">
                                     <td className="px-3 py-3">
@@ -77,9 +78,9 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                                                 type="button"
                                                 title="Aprobar"
                                                 aria-label={`Aprobar orden ${orden.orden}`}
-                                                disabled={guardandoId !== null || orden.estado === "APROBADO"}
+                                                disabled={guardandoId !== null || !pendiente}
                                                 onClick={() => onValidar(orden, true)}
-                                                className={`${BOTON_ACCION} ${orden.estado === "APROBADO" ? "border-emerald-600 bg-emerald-600 text-white" : "border-emerald-300 text-emerald-600 hover:bg-emerald-50"}`}
+                                                className={`${BOTON_ACCION} ${orden.estado === "APROBADO" ? "border-emerald-600 bg-emerald-600 text-white disabled:opacity-100" : "border-emerald-300 text-emerald-600 hover:bg-emerald-50"}`}
                                             >
                                                 <FontAwesomeIcon icon={faCheck} />
                                             </button>
@@ -87,9 +88,9 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                                                 type="button"
                                                 title="No aprobar"
                                                 aria-label={`No aprobar orden ${orden.orden}`}
-                                                disabled={guardandoId !== null || orden.estado === "NO_APROBADO"}
+                                                disabled={guardandoId !== null || !pendiente}
                                                 onClick={() => onValidar(orden, false)}
-                                                className={`${BOTON_ACCION} ${orden.estado === "NO_APROBADO" ? "border-rose-600 bg-rose-600 text-white" : "border-rose-300 text-rose-600 hover:bg-rose-50"}`}
+                                                className={`${BOTON_ACCION} ${orden.estado === "NO_APROBADO" ? "border-rose-600 bg-rose-600 text-white disabled:opacity-100" : "border-rose-300 text-rose-600 hover:bg-rose-50"}`}
                                             >
                                                 <FontAwesomeIcon icon={faTimes} />
                                             </button>

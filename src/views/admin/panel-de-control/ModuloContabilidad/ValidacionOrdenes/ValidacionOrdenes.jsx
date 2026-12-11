@@ -2,7 +2,6 @@ import { useState } from "react";
 import Swal from "sweetalert2";
 import { useAuthStore } from "../../../../../store/auth";
 import { LABORATORIOS, listarOrdenes, validarOrden } from "../controllerContabilidad";
-import AvisoPrueba from "../AvisoPrueba";
 import { hoyISO } from "../fechas";
 import TarjetaValidacion, { ESTADOS } from "./TarjetaValidacion";
 
@@ -16,7 +15,7 @@ export default function ValidacionOrdenes() {
     const [criterios, setCriterios] = useState(() => ({ laboratorio: LABORATORIOS[0].value, fechaInicio: hoyISO(), fechaFin: hoyISO() }));
     // Filtros sobre el resultado
     const [estado, setEstado] = useState("");
-    const [fechaAprobacion, setFechaAprobacion] = useState("");
+    const [textoOrden, setTextoOrden] = useState("");
 
     const [ordenes, setOrdenes] = useState(null); // null: aún no se buscó
     const [buscando, setBuscando] = useState(false);
@@ -55,7 +54,7 @@ export default function ValidacionOrdenes() {
 
     const visibles = (ordenes ?? []).filter((orden) =>
         (!estado || orden.estado === estado) &&
-        (!fechaAprobacion || orden.fechaAprobacion?.slice(0, 10) === fechaAprobacion));
+        (!textoOrden.trim() || [orden.orden, orden.norden].some((valor) => String(valor ?? "").includes(textoOrden.trim()))));
 
     const guias = new Map();
     visibles.forEach((orden) => {
@@ -65,8 +64,6 @@ export default function ValidacionOrdenes() {
 
     return (
         <div className="mx-auto w-[95%]">
-            <AvisoPrueba onBorrado={() => setOrdenes(null)} />
-
             <form onSubmit={buscar} className="mb-4 flex flex-wrap items-end gap-4">
                 <label className="flex flex-col text-sm font-semibold">
                     Laboratorio
@@ -98,11 +95,11 @@ export default function ValidacionOrdenes() {
                             </select>
                         </label>
                         <label className="flex flex-col text-sm font-semibold">
-                            Fecha de aprobación
-                            <input type="date" value={fechaAprobacion} onChange={(e) => setFechaAprobacion(e.target.value)} className={CAMPO} />
+                            Orden
+                            <input type="search" value={textoOrden} onChange={(e) => setTextoOrden(e.target.value)} placeholder="N° de orden o norden" className={CAMPO} />
                         </label>
-                        {(estado || fechaAprobacion) && (
-                            <button type="button" onClick={() => { setEstado(""); setFechaAprobacion(""); }} className="py-2 text-sm font-semibold text-indigo-600 underline">
+                        {(estado || textoOrden) && (
+                            <button type="button" onClick={() => { setEstado(""); setTextoOrden(""); }} className="py-2 text-sm font-semibold text-indigo-600 underline">
                                 Limpiar filtros
                             </button>
                         )}
