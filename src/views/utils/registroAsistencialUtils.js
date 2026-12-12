@@ -91,20 +91,19 @@ export const auditoriaFromRegistro = (registro) => ({
   fechaActualizacion: fechaHoraISO(registro.fechaActualizacion),
 });
 
-// Tipo de diagnóstico, Diagnóstico y Tratamiento son obligatorios en las Historias Clínicas asistenciales (Adulto
-// Mayor, Mujer y Varón Adulto). Devuelve { campo: mensaje } de los que faltan ({} si están completos).
-export const erroresDiagnosticoTratamiento = (form) => {
+// Campos obligatorios de las Historias Clínicas asistenciales (Adulto Mayor, Mujer y Varón Adulto): hoy solo el Tipo
+// de diagnóstico (Diagnóstico y Tratamiento se retiraron del formulario). Devuelve { campo: mensaje } de los que
+// faltan ({} si están completos).
+export const erroresObligatoriosHC = (form) => {
   const errores = {};
   if (!form.tipoDiagnostico) errores.tipoDiagnostico = "Debe seleccionar el tipo de diagnóstico.";
-  if (!String(form.diagnostico ?? "").trim()) errores.diagnostico = "El diagnóstico es obligatorio.";
-  if (!String(form.tratamiento ?? "").trim()) errores.tratamiento = "El tratamiento es obligatorio.";
   return errores;
 };
 
-// Mensaje del guardado cuando falta alguno de los tres (o null si están completos).
-export const mensajeDiagnosticoTratamiento = (form) => {
-  const nombres = { tipoDiagnostico: "Tipo de diagnóstico", diagnostico: "Diagnóstico", tratamiento: "Tratamiento" };
-  const faltan = Object.keys(erroresDiagnosticoTratamiento(form)).map((campo) => nombres[campo]);
+// Mensaje del guardado cuando falta algún campo obligatorio (o null si están completos).
+export const mensajeObligatoriosHC = (form) => {
+  const nombres = { tipoDiagnostico: "Tipo de diagnóstico" };
+  const faltan = Object.keys(erroresObligatoriosHC(form)).map((campo) => nombres[campo]);
   if (!faltan.length) return null;
   const lista = faltan.length > 1 ? `${faltan.slice(0, -1).join(", ")} y ${faltan[faltan.length - 1]}` : faltan[0];
   return `Debe completar los campos obligatorios: ${lista}.`;
@@ -744,3 +743,26 @@ export const imprimirReporteTicket = async ({
     Swal.fire("Error", "Ocurrió un error al generar el reporte.", "error");
   }
 };
+
+// Motivo de atención del Ticket Asistencial (campo motivoAtencion). La Historia Clínica asistencial lo muestra con el
+// valor del ticket, que entrega el backend al buscarlo.
+export const MOTIVOS_ATENCION = [
+  { value: "AMBULATORIO", label: "AMBULATORIO" },
+  { value: "PERSONAL DE VISITA", label: "PERSONAL DE VISITA" },
+  { value: "EMERGENCIA", label: "EMERGENCIA" },
+];
+
+// Opciones del select "Tipo de destino" (campo tipoDestino) de las Historias Clínicas asistenciales y de Odontología
+// asistencial. Sin tildes, igual que TIPOS_DIAGNOSTICO.
+export const TIPOS_DESTINO = [
+  "ALTA",
+  "REFERENCIA AMBULATORIA",
+  "REFERENCIA ASISTIDA",
+  "DESCANSO MEDICO",
+].map((tipo) => ({ value: tipo, label: tipo }));
+
+// Opciones del select "Tipo de diagnóstico" (campo tipoDiagnostico) de Odontología asistencial.
+export const TIPOS_DIAGNOSTICO_ODONTOLOGIA = [
+  "ENFERMEDAD COMUN",
+  "REINCORPORACION LABORAL",
+].map((tipo) => ({ value: tipo, label: tipo }));

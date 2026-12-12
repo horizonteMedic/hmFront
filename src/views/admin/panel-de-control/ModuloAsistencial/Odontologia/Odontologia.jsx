@@ -31,6 +31,9 @@ import EmpleadoComboBox from "../../../../components/reusableComponents/Empleado
 import SectionFieldset from "../../../../components/reusableComponents/SectionFieldset";
 import SearchButton from "../../../../components/reusableComponents/SearchButton";
 import InputTextOneLine from "../../../../components/reusableComponents/InputTextOneLine";
+import { InputTextArea } from "../../../../components/reusableComponents/ResusableComponents";
+import { SelectField } from "../../../../components/reusableComponents/InputSelect";
+import { TIPOS_DESTINO, TIPOS_DIAGNOSTICO_ODONTOLOGIA } from "../../../../utils/registroAsistencialUtils";
 import AccionesRegistroHeader from "../../../../components/reusableComponents/AccionesRegistroHeader";
 import AuditoriaRegistro from "../../../../components/reusableComponents/AuditoriaRegistro";
 import BotonesForm from "../../../../components/templates/BotonesForm";
@@ -49,6 +52,9 @@ const CAMPOS_EDITABLES = [
   ...CAMPOS_DIENTES,
   ...CAMPOS_OBSERVACIONES,
   "procedimiento",
+  "tipoDiagnostico",
+  "tipoDestino",
+  "observacionesDestino",
   ...CLAVES_HALLAZGOS,
   "user_medicoFirma",
   "nombre_medico",
@@ -69,6 +75,10 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
     numeroTicket: "",
     ticketImprimir: "",
     procedimiento: "",
+    tipoDiagnostico: "",
+    // Destino del paciente al terminar la atención.
+    tipoDestino: "",
+    observacionesDestino: "",
     fechaExam: today,
     nombres: "",
     sexo: "",
@@ -438,6 +448,18 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
                 disabled
                 labelWidth="130px"
               />
+              <SelectField
+                label="Tipo de diagnóstico"
+                name="tipoDiagnostico"
+                value={form.tipoDiagnostico ?? ""}
+                onChange={handleChangeSimple}
+                options={TIPOS_DIAGNOSTICO_ODONTOLOGIA}
+                inline
+                disabled={camposDeshabilitados}
+                edited={isFieldEdited("tipoDiagnostico")}
+                onRevert={() => revertField("tipoDiagnostico")}
+                labelWidth="130px"
+              />
             </SectionFieldset>
 
             {/* Tabs (incrustado solo se muestra el odontograma) */}
@@ -480,6 +502,30 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
                   revertFields={revertFields}
                 />
                 <div className="mt-4 px-6">
+                  <SectionFieldset legend="Destino" className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                    <SelectField
+                      label="Tipo de destino"
+                      name="tipoDestino"
+                      value={form.tipoDestino ?? ""}
+                      onChange={handleChangeSimple}
+                      options={TIPOS_DESTINO}
+                      inline
+                      disabled={camposDeshabilitados}
+                      edited={isFieldEdited("tipoDestino")}
+                      onRevert={() => revertField("tipoDestino")}
+                      labelWidth="130px"
+                    />
+                    <InputTextArea
+                      label="Observaciones del destino"
+                      name="observacionesDestino"
+                      value={form.observacionesDestino}
+                      onChange={handleChange}
+                      disabled={camposDeshabilitados}
+                      edited={isFieldEdited("observacionesDestino")}
+                      onRevert={() => revertField("observacionesDestino")}
+                      rows={2}
+                    />
+                  </SectionFieldset>
                   <SectionFieldset legend="Asignación de Médico">
                     <EmpleadoComboBox
                       value={form.nombre_medico}

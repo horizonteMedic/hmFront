@@ -14,6 +14,7 @@ import { useSessionData } from "../../../../../hooks/useSessionData";
 import { useEsSedeLaArena } from "../../../../../hooks/useLaArena";
 import { getToday, getEdadDesdeFecha } from "../../../../../utils/helpers";
 import { LoadingDefault } from "../../../../../utils/functionUtils";
+import { MOTIVOS_ATENCION } from "../../../../../utils/registroAsistencialUtils";
 import EmpleadoComboBox from "../../../../../components/reusableComponents/EmpleadoComboBox";
 import { BuscarPacientes, ListarServicios, CrearServicio, BuscarPorDni, BuscarPorPasaporte, BuscarPorCarnetExtranjeria, RegistrarTicket, ObtenerTicketPorNumero, ObtenerPacientePorId, ListarHistorialTickets } from "./controllerTicketAsistencial";
 import TicketVenta from "../../../../../jaspers/TicketAsistencial/TicketVenta";
@@ -42,11 +43,6 @@ const AUTORIZADO_POR = [
     { value: "OTROS", label: "OTROS" },
 ];
 
-const MOTIVOS_ATENCION = [
-    { value: "AMBULATORIO", label: "AMBULATORIO" },
-    { value: "PERSONAL DE VISITA", label: "PERSONAL DE VISITA" },
-    { value: "EMERGENCIA", label: "EMERGENCIA" },
-];
 
 // Cortes de edad (años cumplidos) para marcar ADULTO / ADULTO MAYOR según el paciente cargado.
 const EDAD_ADULTO = 18;

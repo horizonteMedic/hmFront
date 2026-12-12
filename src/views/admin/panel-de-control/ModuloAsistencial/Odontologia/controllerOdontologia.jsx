@@ -223,6 +223,9 @@ const formFromOdontograma = (resultado, prev) => {
     observaciones: resultado.txtObservaciones || "",
     observacionesCie10: resultado.observacionesCie10 || "",
     procedimiento: resultado.procedimiento || "",
+    tipoDiagnostico: resultado.tipoDiagnostico ?? "",
+    tipoDestino: resultado.tipoDestino ?? "",
+    observacionesDestino: resultado.observacionesDestino ?? "",
     // Ficha médica: los 6 hallazgos (booleanos) y las piezas con caries / ausentes (las calcula el backend)
     ...Object.fromEntries(CLAVES_HALLAZGOS.map((clave) => [clave, Boolean(resultado[clave])])),
     piezasConCaries: resultado.piezasConCaries ?? "",
@@ -281,6 +284,9 @@ const construirBodyAsistencial = (form) => ({
   doctorAsignado: form.nombre_medico,
   usuarioFirma: form.user_medicoFirma,
   procedimiento: form.procedimiento,
+  tipoDiagnostico: form.tipoDiagnostico || null,
+  tipoDestino: form.tipoDestino || null,
+  observacionesDestino: form.observacionesDestino ?? "",
   // piezasConCaries / piezasAusentes son de solo lectura (las calcula el backend): no se envían.
   ...Object.fromEntries(CLAVES_HALLAZGOS.map((clave) => [clave, Boolean(form[clave])])),
 });

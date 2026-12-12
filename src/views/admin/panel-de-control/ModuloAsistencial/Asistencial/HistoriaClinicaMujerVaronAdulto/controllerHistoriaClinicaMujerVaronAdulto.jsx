@@ -7,7 +7,7 @@ import { convertirGenero } from "../../../../../utils/helpers";
 import {
     enterCancelaSinSeleccion,
     esFechaFutura,
-    mensajeDiagnosticoTratamiento,
+    mensajeObligatoriosHC,
     mensajeEdadFueraDeRango,
     MENSAJE_FECHA_VACUNA_FUTURA,
     obtenerFirmaMedicoTicket,
@@ -193,10 +193,10 @@ const formFromHistoriaPropia = (data, today) => ({
     anamnesis: data.anamnesis ?? "",
     examenFisico: data.examenFisico ?? "",
     examenesAuxiliares: data.examenesAuxiliares ?? "",
-    diagnostico: data.diagnostico ?? "",
-    tratamiento: data.tratamiento ?? "",
     seguimientoYControl: data.seguimientoYControl ?? "",
     diagnosticoCie10: data.diagnosticoCie10 ?? "",
+    tipoDestino: data.tipoDestino ?? "",
+    observacionesDestino: data.observacionesDestino ?? "",
 });
 
 // Campos de solo lectura que vienen de OTRO formulario (AntecedentesPatologicos): familiares y
@@ -212,9 +212,14 @@ const formFromInformativos = (data) => ({
     ...formFromAntecedentesInformativos(data.antecedentesInformativos),
 });
 
+// Motivo de atención: es del ticket, no de la Historia Clínica, así que no se copia de un registro previo. Mientras el
+// backend no lo entregue, se lee de la historia guardada o del infoTicket (lo que llegue primero).
+const motivoAtencionDe = (data) => data.motivoAtencion ?? data.infoTicket?.motivoAtencion ?? "";
+
 const formFromHistoria = (data, today) => ({
     ...formFromHistoriaPropia(data, today),
     ...formFromInformativos(data),
+    motivoAtencion: motivoAtencionDe(data),
 });
 
 // Busca la Historia Clínica por N° de Ticket: GET .../ticket/{numeroTicket}. Un solo llamado
@@ -350,6 +355,7 @@ const construirBody = (form) => ({
     pacienteId: form.pacienteId ?? null,
     numeroTicket: form.n_hcl ? Number(form.n_hcl) : null,
     fechaApertura: form.fecha_apertura_hcl,
+    motivoAtencion: form.motivoAtencion || null,
     tipoDiagnostico: form.tipoDiagnostico || null,
     nombrePadre: form.nombre_padre ?? "",
     nombreMadre: form.nombre_madre ?? "",
@@ -389,10 +395,10 @@ const construirBody = (form) => ({
     anamnesis: form.anamnesis ?? "",
     examenFisico: form.examenFisico ?? "",
     examenesAuxiliares: form.examenesAuxiliares ?? "",
-    diagnostico: form.diagnostico ?? "",
-    tratamiento: form.tratamiento ?? "",
     seguimientoYControl: form.seguimientoYControl ?? "",
     diagnosticoCie10: form.diagnosticoCie10 ?? "",
+    tipoDestino: form.tipoDestino || null,
+    observacionesDestino: form.observacionesDestino ?? "",
     doctorAsignado: form.nombre_medico ?? "",
 });
 
@@ -404,9 +410,9 @@ export const SubmitDataService = async (form, token, userlogued, limpiar, datosF
         return;
     }
 
-    // Diagnóstico y Tratamiento son obligatorios: se valida antes de guardar cualquier cosa (también los
+    // Campos obligatorios (Tipo de diagnóstico): se valida antes de guardar cualquier cosa (también los
     // complementos de La Arena, que se guardan primero).
-    const errorClinico = mensajeDiagnosticoTratamiento(form);
+    const errorClinico = mensajeObligatoriosHC(form);
     if (errorClinico) {
         await Swal.fire("Datos incompletos", errorClinico, "warning");
         return;
@@ -661,9 +667,14 @@ const construirDatosResumen = (data, triaje, numeroTicket) => {
         anamnesis: historia.anamnesis ?? "",
         examenFisico: historia.examenFisico ?? "",
         examenesAuxiliares: historia.examenesAuxiliares ?? "",
-        diagnostico: historia.diagnostico ?? "",
-        tratamiento: historia.tratamiento ?? "",
+        // Diagnóstico y Tratamiento ya no se llenan en el formulario: se imprimen solo si el registro los trae.
+        diagnostico: data.diagnostico ?? "",
+        tratamiento: data.tratamiento ?? "",
         cita: historia.seguimientoYControl || formatearFechaCorta(triaje?.fechaCita ?? ""),
+        tipoDiagnostico: historia.tipoDiagnostico ?? "",
+        areaTrabajo: ticket.area ?? "",
+        tipoDestino: historia.tipoDestino ?? "",
+        observacionesDestino: historia.observacionesDestino ?? "",
     };
 };
 

@@ -21,10 +21,12 @@ import { useRegistroEditable } from "../../../../../hooks/useRegistroEditable";
 import { useEsSedeLaArena, useFormLaArena } from "../../../../../hooks/useLaArena";
 import { getToday, getFechaHoraActual } from "../../../../../utils/helpers";
 import {
+  MOTIVOS_ATENCION,
   RANGO_EDAD_HC,
+  TIPOS_DESTINO,
   TIPOS_DIAGNOSTICO,
   avisarFechaVacunaFutura,
-  erroresDiagnosticoTratamiento,
+  erroresObligatoriosHC,
   esFechaFutura,
   mensajeEdadFueraDeRango,
 } from "../../../../../utils/registroAsistencialUtils";
@@ -47,6 +49,7 @@ import { RECETA_ESTADO_INICIAL } from "../Receta/controllerReceta";
 // solo lectura, y las vacunas nuevas son un borrador de filas: ninguno entra aquí.
 const CAMPOS_EDITABLES = [
   "fecha_apertura_hcl",
+  "motivoAtencion",
   "tipoDiagnostico",
   "religion",
   "raza",
@@ -81,11 +84,11 @@ const CAMPOS_EDITABLES = [
   "anamnesis",
   "examenFisico",
   "examenesAuxiliares",
-  "diagnostico",
-  "tratamiento",
   "seguimientoYControl",
   "observaciones",
   "diagnosticoCie10",
+  "tipoDestino",
+  "observacionesDestino",
   "user_medicoFirma",
   "nombre_medico",
 ];
@@ -179,6 +182,8 @@ export default function HistoriaClinicaAdultoMayor() {
     ticketImprimir: "",
     numeroHistoriaClinica: "",
     fecha_apertura_hcl: today,
+    // Motivo de atención del ticket: llega con el ticket buscado (backend).
+    motivoAtencion: "",
     tipoDiagnostico: "",
     // Cliente La Arena: lo define la sede seleccionada (LARE, desde que se abre el formulario) o el ticket buscado
     // (esArena, se carga al buscarlo); `form.esArena` ya viene resuelto con ambos (useFormLaArena). Habilita Receta,
@@ -279,13 +284,14 @@ export default function HistoriaClinicaAdultoMayor() {
     anamnesis: "",
     examenFisico: "",
     examenesAuxiliares: "",
-    diagnostico: "",
-    tratamiento: "",
     seguimientoYControl: "",
     // Diagnósticos CIE10 elegidos con el buscador (texto "CIE 10: <código> - <descripción>", uno por línea).
     diagnosticoCie10: "",
-    // true tras un intento de guardar: recién ahí se muestran los errores de campos obligatorios (Diagnóstico y
-    // Tratamiento). Vuelve a false con cualquier limpieza/búsqueda, porque parten del estado inicial.
+    // Destino del paciente al terminar la atención.
+    tipoDestino: "",
+    observacionesDestino: "",
+    // true tras un intento de guardar: recién ahí se muestran los errores de campos obligatorios (Tipo de
+    // diagnóstico). Vuelve a false con cualquier limpieza/búsqueda, porque parten del estado inicial.
     intentoGuardar: false,
 
     // Médico que Certifica
@@ -364,8 +370,8 @@ export default function HistoriaClinicaAdultoMayor() {
     fechaHoraActual: getFechaHoraActual(),
   });
 
-  // Diagnóstico y Tratamiento obligatorios: el error inline aparece tras intentar guardar y desaparece al completar el campo.
-  const errores = form.intentoGuardar ? erroresDiagnosticoTratamiento(form) : {};
+  // Campos obligatorios: el error inline aparece tras intentar guardar y desaparece al completar el campo.
+  const errores = form.intentoGuardar ? erroresObligatoriosHC(form) : {};
 
   const handleSave = () => {
     if (errorEdad) return;
@@ -520,6 +526,18 @@ export default function HistoriaClinicaAdultoMayor() {
           name="numeroHistoriaClinica"
           value={form.numeroHistoriaClinica}
           disabled
+          labelWidth="120px"
+        />
+        <SelectField
+          label="Motivo de atención"
+          name="motivoAtencion"
+          value={form.motivoAtencion ?? ""}
+          onChange={handleChangeSimple}
+          options={MOTIVOS_ATENCION}
+          inline
+          disabled={camposDeshabilitados}
+          edited={isFieldEdited("motivoAtencion")}
+          onRevert={() => revertField("motivoAtencion")}
           labelWidth="120px"
         />
         <SelectField
@@ -765,9 +783,8 @@ export default function HistoriaClinicaAdultoMayor() {
         />
       </SectionFieldset>
 
-      {/* El backend los arma desde la consulta del paciente, pero se editan aquí y se guardan con la Historia.
-          Diagnóstico y Tratamiento son obligatorios. */}
-      <SectionFieldset legend="Examen, Diagnóstico y Tratamiento" collapsible className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      {/* El backend los arma desde la consulta del paciente, pero se editan aquí y se guardan con la Historia. */}
+      <SectionFieldset legend="Examen" collapsible className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <InputTextArea
           label="Anamnesis"
           name="anamnesis"
@@ -781,8 +798,6 @@ export default function HistoriaClinicaAdultoMayor() {
         />
         <InputTextArea label="Examen Físico" name="examenFisico" onChange={handleChange} disabled={camposDeshabilitados} edited={isFieldEdited("examenFisico")} onRevert={() => revertField("examenFisico")} value={form.examenFisico} rows={3} />
         <InputTextArea label="Examenes Auxiliares" name="examenesAuxiliares" onChange={handleChange} disabled={camposDeshabilitados} edited={isFieldEdited("examenesAuxiliares")} onRevert={() => revertField("examenesAuxiliares")} value={form.examenesAuxiliares} rows={3} />
-        <InputTextArea label="Diagnóstico" name="diagnostico" required error={errores.diagnostico} onChange={handleChange} disabled={camposDeshabilitados} edited={isFieldEdited("diagnostico")} onRevert={() => revertField("diagnostico")} value={form.diagnostico} rows={3} />
-        <InputTextArea label="Tratamiento" name="tratamiento" required error={errores.tratamiento} onChange={handleChange} disabled={camposDeshabilitados} edited={isFieldEdited("tratamiento")} onRevert={() => revertField("tratamiento")} value={form.tratamiento} rows={3} />
         <InputTextArea
           label="Seguimiento y Control"
           name="seguimientoYControl"
@@ -812,6 +827,31 @@ export default function HistoriaClinicaAdultoMayor() {
             disabled={camposDeshabilitados}
           />
         </div>
+      </SectionFieldset>
+
+      <SectionFieldset legend="Destino" className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <SelectField
+          label="Tipo de destino"
+          name="tipoDestino"
+          value={form.tipoDestino ?? ""}
+          onChange={handleChangeSimple}
+          options={TIPOS_DESTINO}
+          inline
+          disabled={camposDeshabilitados}
+          edited={isFieldEdited("tipoDestino")}
+          onRevert={() => revertField("tipoDestino")}
+          labelWidth="120px"
+        />
+        <InputTextArea
+          label="Observaciones del destino"
+          name="observacionesDestino"
+          value={form.observacionesDestino}
+          onChange={handleChange}
+          disabled={camposDeshabilitados}
+          edited={isFieldEdited("observacionesDestino")}
+          onRevert={() => revertField("observacionesDestino")}
+          rows={2}
+        />
       </SectionFieldset>
 
       {/* <SectionFieldset legend="Asignación de Médico">

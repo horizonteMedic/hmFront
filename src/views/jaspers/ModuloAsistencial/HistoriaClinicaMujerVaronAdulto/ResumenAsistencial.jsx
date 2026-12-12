@@ -174,6 +174,14 @@ export default async function ResumenAsistencial(data = {}, docExistente = null)
     ],
     { x: X, y }
   );
+  y = FilaEtiquetaValorAsistencial(
+    doc,
+    [
+      { etiqueta: "Área de trabajo:", valor: data.areaTrabajo, ancho: ANCHO / 2 },
+      { etiqueta: "Tipo de diagnóstico:", valor: data.tipoDiagnostico, ancho: ANCHO / 2 },
+    ],
+    { x: X, y }
+  );
 
   // ===== Cuerpo de la hoja =====
   await seccion({ titulo: "Anamnesis", valor: data.anamnesis, minHeight: 24 });
@@ -188,6 +196,18 @@ export default async function ResumenAsistencial(data = {}, docExistente = null)
   await seccion({ titulo: "Exámenes auxiliares", valor: data.examenesAuxiliares, minHeight: 16 });
   await seccion({ titulo: "Diagnósticos", valor: data.diagnostico, minHeight: 16 });
   await seccion({ titulo: "Tratamiento", valor: data.tratamiento, minHeight: 26 });
+  await seccion({
+    titulo: "Destino",
+    valor: data.observacionesDestino,
+    minHeight: 10,
+    encabezado: (yInicio) =>
+      FilaEtiquetaValorAsistencial(
+        doc,
+        [{ etiqueta: "Tipo de destino:", valor: data.tipoDestino, ancho: ANCHO }],
+        { x: X, y: yInicio }
+      ),
+    altoEncabezado: ALTO_FILA,
+  });
   await seccion({ titulo: "Cita", valor: data.cita, minHeight: 8 });
 
   // ===== Pie =====
