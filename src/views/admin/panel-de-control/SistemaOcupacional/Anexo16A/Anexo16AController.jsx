@@ -300,6 +300,10 @@ export const GetInfoServicioEditar = async (
             talla: res.tallaTriaje_talla,
             // Solo MARSA. El backend lo devuelve como texto (Anexo16aReporteDTO.anemiaPolicitemia, «SI»/«NO»).
             anemiaPolicitemia: siNoABooleano(res.anemiaPolicitemia) ?? false,
+            diagnosticoMalAltura: siNoABooleano(res.diagnosticoMalAltura) ?? false,
+            detalleMalAltura: res.detalleMalAltura ?? "",
+            fechaUltimoViajeAltura: res.fechaUltimoViajeAltura ?? "",
+            aptoInstalacionesMarsa: res.aptoInstalacionesMarsa ?? "",
             cirugiaMayor: res.cirujiaMayorRecienteSiAnexo16a_si1,
             desordenesCoagulacion: res.desordenCoagulacionSiAnexo16a_si2,
             diabetes: res.diabetesMellitusSiAnexo16a_si3,
@@ -359,6 +363,14 @@ export const construirBodyAnexo16A = (form, user) => ({
     // Solo MARSA: «Anemia o policitemia». El Anexo16aDTO la define como texto y no documenta los valores: se envía
     // «SI»/«NO» (supuesto a confirmar con el backend). Solo con empresa MARSA, para no grabar un «NO» en los demás registros.
     ...(esEmpresaMarsa(form.empresa) && { anemiaPolicitemia: form.anemiaPolicitemia ? "SI" : "NO" }),
+    // Solo MARSA: instalaciones para las que es apto y mal de altura. El detalle (fecha, lugar y altitud) solo va
+    // cuando la respuesta es SI.
+    ...(esEmpresaMarsa(form.empresa) && {
+        aptoInstalacionesMarsa: form.aptoInstalacionesMarsa ?? "",
+        diagnosticoMalAltura: form.diagnosticoMalAltura ? "SI" : "NO",
+        detalleMalAltura: form.diagnosticoMalAltura ? form.detalleMalAltura : "",
+        fechaUltimoViajeAltura: form.fechaUltimoViajeAltura || null,
+    }),
     cirujiaMayorRecienteNo: !form.cirugiaMayor,
     cirujiaMayorRecienteSi: form.cirugiaMayor,
     desordenCoagulacionNo: !form.desordenesCoagulacion,
