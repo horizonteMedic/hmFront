@@ -37,6 +37,13 @@ export const getAnexo16AInitialFormState = ({ today, userlogued, userName, userD
   problemasDigestivos: false,
   apneaSueño: false,
   otraCondicion: false,
+  // Solo MARSA: «¿Alguna vez te han diagnosticado mal de altura?» y, si es SI, fecha, lugar y altitud
+  diagnosticoMalAltura: false,
+  detalleMalAltura: "",
+  // Solo MARSA: último viaje a una zona de más de 2500 msnm (aaaa-mm-dd)
+  fechaUltimoViajeAltura: "",
+  // Solo MARSA: instalaciones que puede visitar («ALTURA_Y_NIVEL_MAR», «SOLO_NIVEL_MAR» o "" sin marcar)
+  aptoInstalacionesMarsa: "",
   alergias: false,
   usoMedicacion: false,
   corregirAgudeza: false,
