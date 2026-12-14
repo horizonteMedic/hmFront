@@ -8,12 +8,15 @@ const MENSAJES_CARGA = {
 };
 
 // Avance de la carga en curso y resultado final.
-const ProgresoCarga = ({ fase, lote, total, enviados, rechazos, noEnviados, aviso, generandoPDF }) => {
+const ProgresoCarga = ({ fase, compresion, lote, total, enviados, rechazos, noEnviados, aviso, generandoPDF }) => {
   const terminado = fase === 'terminado';
   const errores = unirErrores(lote?.errores ?? [], rechazos);
   const sinErrores = terminado && lote && !errores.length && !noEnviados.length;
   // El loading se mantiene desde que inicia la carga hasta que el reporte queda listo
-  const mensajeCarga = MENSAJES_CARGA[fase] ?? (generandoPDF ? 'Generando reporte PDF…' : '');
+  let mensajeCarga = MENSAJES_CARGA[fase] ?? (generandoPDF ? 'Generando reporte PDF…' : '');
+  if (fase === 'comprimiendo') {
+    mensajeCarga = compresion ? `Comprimiendo archivo ${compresion.hechos + 1} de ${compresion.total}…` : 'Comprimiendo archivos…';
+  }
 
   return (
     <div className="space-y-4" aria-live="polite">
@@ -36,7 +39,7 @@ const ProgresoCarga = ({ fase, lote, total, enviados, rechazos, noEnviados, avis
       {lote?.loteId && <p className="text-gray-500">Lote N° {lote.loteId}</p>}
       <Contadores lote={lote} />
 
-      {fase === 'enviando' && <p className="text-gray-600">No cierres esta ventana hasta que termine el envío.</p>}
+      {['comprimiendo', 'enviando'].includes(fase) && <p className="text-gray-600">No cierres esta ventana hasta que termine el envío.</p>}
       {fase === 'procesando' && <p className="text-gray-600">Archivos enviados. Puedes cerrar la ventana: el resultado queda en el historial.</p>}
       {aviso && <p className="rounded border border-red-300 bg-red-50 px-3 py-2 text-red-700" role="alert">{aviso}</p>}
 

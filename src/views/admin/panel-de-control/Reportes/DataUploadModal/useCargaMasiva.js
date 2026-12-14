@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import RefreshToken from '../model/refreshToken';
 import { cerrarLote, consultarLote, crearLote, enviarArchivos } from './cargaMasivaService';
+import { comprimirPesados, requiereCompresion } from './comprimirPesados';
 import { agruparEnEnvios, SERVIDOR } from './cargaMasivaUtils';
 
 const INTERVALO_CONSULTA_MS = 1500;
@@ -11,7 +12,8 @@ const ESPERA_REINTENTO_MS = 3000;
 const ERRORES_REINTENTABLES = [undefined, 413, 502, 503, 504];
 
 const ESTADO_INICIAL = {
-  fase: 'inactivo', // inactivo | enviando | procesando | terminado
+  fase: 'inactivo', // inactivo | comprimiendo | enviando | procesando | terminado
+  compresion: null, // { hechos, total }
   lote: null,
   total: 0,
   enviados: 0,
@@ -22,7 +24,8 @@ const ESTADO_INICIAL = {
 
 const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Maneja el flujo completo: crear lote → enviar grupos uno tras otro → consultar el avance hasta terminar.
+// Maneja el flujo completo: comprimir los PDF pesados → crear lote → enviar grupos uno tras otro →
+// consultar el avance hasta terminar.
 export const useCargaMasiva = (user) => {
   const [carga, setCarga] = useState(ESTADO_INICIAL);
   const abortRef = useRef(null);
@@ -32,9 +35,9 @@ export const useCargaMasiva = (user) => {
   // Al cerrar el modal se corta el envío y la consulta; lo ya recibido se sigue procesando en el backend.
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  // Mientras se envían archivos, cerrar la pestaña dejaría la carga incompleta.
+  // Mientras se comprimen o envían archivos, cerrar la pestaña dejaría la carga incompleta.
   useEffect(() => {
-    if (carga.fase !== 'enviando') return undefined;
+    if (!['comprimiendo', 'enviando'].includes(carga.fase)) return undefined;
     const advertir = (e) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', advertir);
     return () => window.removeEventListener('beforeunload', advertir);
@@ -114,11 +117,17 @@ export const useCargaMasiva = (user) => {
     const controller = new AbortController();
     abortRef.current = controller;
     const { signal } = controller;
-    setCarga({ ...ESTADO_INICIAL, fase: 'enviando', total: archivos.length });
+    const fase = archivos.some(requiereCompresion) ? 'comprimiendo' : 'enviando';
+    setCarga({ ...ESTADO_INICIAL, fase, total: archivos.length });
 
     let token;
     let loteId;
+    let listos;
     try {
+      // Antes de crear el lote, para que la sesión y el lote no esperen mientras se comprime
+      listos = await comprimirPesados(archivos, signal, (compresion) => actualizar({ compresion }));
+      if (signal.aborted) return null;
+      actualizar({ fase: 'enviando' });
       // El token se refresca antes de empezar para que no venza a mitad del proceso
       token = await RefreshToken();
       if (!token) throw new Error('No se pudo refrescar la sesión. Por favor vuelve a iniciar sesión.');
@@ -137,7 +146,7 @@ export const useCargaMasiva = (user) => {
       throw error;
     }
 
-    const { rechazos, noEnviados, cerrado, aviso } = await enviarPorGrupos(loteId, archivos, token, signal);
+    const { rechazos, noEnviados, cerrado, aviso } = await enviarPorGrupos(loteId, listos, token, signal);
 
     // Si no llegó el envío con ultimoEnvio=true, hay que cerrar el lote para que pueda terminar
     if (!cerrado) {
