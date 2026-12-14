@@ -6,18 +6,21 @@ import Swal from "sweetalert2";
  *
  * El Excel NO identifica al paciente (Nombre/ID/Código de barras vienen vacíos y el nombre del archivo varía),
  * por eso el paciente se busca antes con el N° Orden y aquí solo se leen los resultados. El único control de
- * identidad es que el "Nº serie" del Excel sea igual al N° Orden consultado (`coincideSerie`). Los valores se cargan TAL COMO vienen en el Excel (sin convertir unidades).
+ * identidad es que el "Nº serie" del Excel sea igual al N° Orden consultado (`coincideSerie`).
+ *
+ * Unidades: el equipo entrega leucocitos y plaquetas en 10⁹/L y hematíes en 10¹²/L, pero el sistema guarda esos
+ * tres en mm³ (7500, 250000, 4800000), así que se convierten con el `factor` de cada ítem: 7.38 -> 7380.
  */
 
 // Ítem del Excel -> campo del formulario. `items`: nombres que se reconocen (el que va antes del paréntesis,
 // p. ej. "LEU", o el que va dentro, p. ej. "WBC", de "LEU (WBC)"). Los ítems que no aparezcan aquí se ignoran
-// (VSG, abastonados y segmentados no los entrega el equipo y no se tocan).
+// (VSG, abastonados y segmentados no los entrega el equipo y no se tocan). `factor`: multiplicador a mm³.
 const MAPEO = [
-  { campo: "leucocitos", etiqueta: "Leucocitos (mm³)", items: ["LEU", "WBC"] },
-  { campo: "hematies", etiqueta: "Hematíes (mm³)", items: ["ERI", "RBC"] },
+  { campo: "leucocitos", etiqueta: "Leucocitos (mm³)", items: ["LEU", "WBC"], factor: 1000 },
+  { campo: "hematies", etiqueta: "Hematíes (mm³)", items: ["ERI", "RBC"], factor: 1000000 },
   { campo: "hemoglobina", etiqueta: "Hemoglobina (g/dl)", items: ["HGB"] },
   { campo: "hematocrito", etiqueta: "Hematocrito (%)", items: ["HCT"] },
-  { campo: "plaquetas", etiqueta: "Plaquetas (mm³)", items: ["PLQ", "PLT"] },
+  { campo: "plaquetas", etiqueta: "Plaquetas (mm³)", items: ["PLQ", "PLT"], factor: 1000 },
   { campo: "neutrofilos", etiqueta: "Neutrófilos (%)", items: ["NEU%"] },
   { campo: "monocitos", etiqueta: "Monocitos (%)", items: ["MON%"] },
   { campo: "eosinofilos", etiqueta: "Eosinófilos (%)", items: ["EOS%"] },
@@ -120,8 +123,10 @@ export const leerExcelHematologia = async (file) => {
       invalidos.push(`${entrada.etiqueta}: "${String(fila[colResultado]).trim() || "vacío"}"`);
       continue;
     }
-    valores[entrada.campo] = valor;
-    detalle.push({ campo: entrada.campo, etiqueta: entrada.etiqueta, valor });
+    // Conteos a mm³ (enteros); el resto tal cual. Math.round evita restos de punto flotante (7.38 * 1000).
+    const valorFinal = entrada.factor ? String(Math.round(Number(valor) * entrada.factor)) : valor;
+    valores[entrada.campo] = valorFinal;
+    detalle.push({ campo: entrada.campo, etiqueta: entrada.etiqueta, valor: valorFinal });
   }
 
   if (detalle.length === 0) {
