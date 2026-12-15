@@ -109,7 +109,7 @@ export default function ValidacionOrdenes() {
                             <input type="search" value={textoOrden} onChange={(e) => setTextoOrden(e.target.value)} placeholder="N° de orden o norden" className={CAMPO} />
                         </label>
                         {(estado || textoOrden) && (
-                            <button type="button" onClick={() => { setEstado(""); setTextoOrden(""); }} className="py-2 text-sm font-semibold text-pink-600 underline">
+                            <button type="button" onClick={() => { setEstado(""); setTextoOrden(""); }} className="py-2 text-sm font-semibold text-bebe-700 underline">
                                 Limpiar filtros
                             </button>
                         )}

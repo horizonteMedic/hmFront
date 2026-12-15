@@ -6,7 +6,7 @@ import { hoyISO } from "../fechas";
 import { BANCOS, COMPROBANTES, TIPOS_PAGO, requiereBanco } from "../pagos";
 
 const ETIQUETA = "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500";
-const CAMPO = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-100";
+const CAMPO = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-bebe-500 focus:ring-2 focus:ring-bebe-200";
 
 // Grupo de opciones tipo "chip" (una sola elegible)
 function Opciones({ nombre, opciones, valor, onChange, columnas = "grid-cols-2 sm:grid-cols-4" }) {
@@ -21,7 +21,7 @@ function Opciones({ nombre, opciones, valor, onChange, columnas = "grid-cols-2 s
                         role="radio"
                         aria-checked={activa}
                         onClick={() => onChange(opcion.value)}
-                        className={`whitespace-nowrap rounded-xl border px-3 py-2 text-center text-sm font-medium transition ${activa ? "border-pink-600 bg-pink-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-pink-300 hover:bg-pink-50"}`}
+                        className={`whitespace-nowrap rounded-xl border px-3 py-2 text-center text-sm font-medium transition ${activa ? "border-bebe-400 bg-bebe-300 text-bebe-900" : "border-slate-200 bg-white text-slate-600 hover:border-bebe-300 hover:bg-bebe-50"}`}
                     >
                         {opcion.label}
                     </button>
@@ -114,17 +114,17 @@ export default function ModalPago({ orden, onGuardar, onClose }) {
                 aria-label="Datos de pago"
                 className="flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
             >
-                <header className="flex items-start gap-3 bg-gradient-to-r from-pink-600 to-pink-500 px-5 py-4 text-white">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-lg">
+                <header className="flex items-start gap-3 bg-bebe-300 px-5 py-4 text-bebe-900">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/40 text-lg">
                         <FontAwesomeIcon icon={faMoneyBillWave} />
                     </span>
                     <div className="min-w-0 flex-1">
                         <h2 className="m-0 text-lg font-bold">{orden.pago ? "Editar datos de pago" : "Registrar datos de pago"}</h2>
-                        <p className="mb-0 truncate text-sm text-pink-100">
+                        <p className="mb-0 truncate text-sm text-bebe-800">
                             Orden {orden.orden} · {orden.paciente} · Total S/ {orden.total?.toFixed(2)}
                         </p>
                     </div>
-                    <button type="button" onClick={onClose} disabled={guardando} aria-label="Cerrar" className="rounded-lg px-2 py-1 hover:bg-white/20">
+                    <button type="button" onClick={onClose} disabled={guardando} aria-label="Cerrar" className="rounded-lg px-2 py-1 hover:bg-white/40">
                         <FontAwesomeIcon icon={faTimes} />
                     </button>
                 </header>
@@ -194,7 +194,7 @@ export default function ModalPago({ orden, onGuardar, onClose }) {
                     <button type="button" onClick={onClose} disabled={guardando} className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 disabled:opacity-50">
                         Cancelar
                     </button>
-                    <button type="submit" disabled={guardando} className="rounded-xl bg-pink-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-pink-700 disabled:opacity-50">
+                    <button type="submit" disabled={guardando} className="rounded-xl bg-bebe-300 px-5 py-2 text-sm font-semibold text-bebe-900 hover:bg-bebe-400 disabled:opacity-50">
                         {guardando ? "Guardando..." : "Guardar pago"}
                     </button>
                 </footer>

@@ -23,11 +23,11 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
 
     return (
         <section aria-label={`Guía ${guia}`} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <header className="flex flex-wrap items-center gap-3 border-b border-pink-100 bg-gradient-to-r from-pink-50 to-white px-4 py-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-600 text-white">
+            <header className="flex flex-wrap items-center gap-3 border-b border-bebe-200 bg-bebe-100 px-4 py-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bebe-300 text-bebe-900">
                     <FontAwesomeIcon icon={faFileInvoice} />
                 </span>
-                <h3 className="m-0 text-base font-bold text-pink-950">Guía {guia || "sin número"}</h3>
+                <h3 className="m-0 text-base font-bold text-bebe-900">Guía {guia || "sin número"}</h3>
                 {primera.cliente && <span className="text-sm text-slate-500">{primera.cliente}</span>}
             </header>
 
@@ -47,7 +47,7 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                             const coincide = mismoDni(orden.nordenDni, orden.documentoLimpio);
                             const pendiente = orden.estado === "PENDIENTE"; // el backend solo valida órdenes pendientes
                             return (
-                                <tr key={orden.id} className="hover:bg-pink-50/40">
+                                <tr key={orden.id} className="hover:bg-bebe-50">
                                     <td className="px-3 py-3">
                                         <strong>{orden.norden}</strong>
                                         {orden.nordenAuto && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase text-green-700">Auto</span>}
@@ -94,7 +94,7 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                                                 type="button"
                                                 onClick={() => onPago(orden)}
                                                 aria-label={`Registrar pago de la orden ${orden.orden}`}
-                                                className="flex items-center gap-2 rounded-xl border border-pink-200 px-3 py-1.5 text-xs font-semibold text-pink-700 hover:bg-pink-50"
+                                                className="flex items-center gap-2 rounded-xl border border-bebe-300 px-3 py-1.5 text-xs font-semibold text-bebe-800 hover:bg-bebe-50"
                                             >
                                                 <FontAwesomeIcon icon={faMoneyBillWave} /> Registrar pago
                                             </button>
