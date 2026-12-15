@@ -54,6 +54,7 @@ import useAppVersionChecker from "./views/hooks/useAppVersionChecker.jsx";
 import Valorizacion from "./views/admin/panel-de-control/Valorizacion/Valorizacion.jsx";
 import ModuloAsistencial from "./views/admin/panel-de-control/ModuloAsistencial/ModuloAsistencial.jsx";
 import ModuloSalud from "./views/admin/panel-de-control/ModuloSalud/ModuloSalud.jsx";
+import ModuloContabilidad from "./views/admin/panel-de-control/ModuloContabilidad/ModuloContabilidad.jsx";
 import AuditoriaProtocolos from "./views/admin/panel-de-control/AuditoriaProtocolos/AuditoriaProtocolos.jsx";
 import PantallaPacientes from "./views/admin/Pantalla/PantallaPacientes.jsx";
 // import * as pdfjsLib from "pdfjs-dist";
@@ -163,6 +164,7 @@ const AppContent = () => {
           <Route path="/SistemaOcupacional" element={<SistemaOcupacional />} />
           <Route path="/ModuloAsistencial" element={<ModuloAsistencial />} />
           <Route path="/ModuloSalud" element={<ModuloSalud />} />
+          <Route path="/ModuloContabilidad" element={<ModuloContabilidad />} />
           <Route path="/AuditoriaProtocolos" element={<AuditoriaProtocolos />} />
           {/* <Route path="/odontologia" element={<Odontologia />} />
           <Route

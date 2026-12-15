@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faTimes,
-  faMouse,
   faPlus,
   faEdit,
   faBroom,
@@ -12,6 +11,21 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { SubmitNewEmpresa } from "./CRUD";
 import InputTextOneLine from "../../../../../../../components/reusableComponents/InputTextOneLine";
+import { notificarEmpresasActualizadas } from "../../../model/Combobox";
+import TablaBusquedaRuc from "../TablaBusquedaRuc";
+import { bloquearSiHayEspacios } from "../validarEspacios";
+import TextoAjustable from "../TextoAjustable";
+
+// Filtra por RUC o por razón social
+const filtrarPorRucORazon = (lista, texto) => {
+  const buscado = String(texto ?? "").trim().toUpperCase();
+  if (!buscado) return lista;
+  return (Array.isArray(lista) ? lista : []).filter(
+    (item) =>
+      String(item.razonEmpresa ?? "").toUpperCase().includes(buscado) ||
+      String(item.rucEmpresa ?? "").includes(buscado)
+  );
+};
 
 const ModalEmpresa = ({
   isOpen,
@@ -115,10 +129,7 @@ const ModalEmpresa = ({
   const handleSearchChange = (e) => {
     const value = e.target.value.toUpperCase();
     setSearchTerm(value);
-    const filtered = List.filter((item) =>
-      item.razonEmpresa.toUpperCase().includes(value)
-    );
-    setFilteredList(filtered);
+    setFilteredList(filtrarPorRucORazon(List, value));
   };
 
   const handleSearchKeyDown = (e) => {
@@ -146,10 +157,11 @@ const ModalEmpresa = ({
   const handleSubmit = (e) => {
     e.preventDefault();
     const camposRequeridos = ["ruc", "razonSocial"]; // agrega los campos que quieras
-    const camposVacios = camposRequeridos.filter((campo) => !formData[campo]);
+    const camposVacios = camposRequeridos.filter((campo) => !String(formData[campo] ?? "").trim());
     if (camposVacios.length > 0) {
       return Swal.fire("Error", "Complete los campos vacíos", "error");
     }
+    if (bloquearSiHayEspacios(formData, Swal)) return;
     const datos = {
       rucEmpresa: formData.ruc,
       razonEmpresa: formData.razonSocial,
@@ -177,6 +189,7 @@ const ModalEmpresa = ({
       if (res.rucEmpresa) {
         Swal.fire("Exito!", `Se Registro/Actualizo con exito`, "success");
         setRefresh(refresh + 1);
+        notificarEmpresasActualizadas(); // la lista de empresas de Apertura de Exámenes se vuelve a cargar
         handleClear();
       }
     });
@@ -239,12 +252,23 @@ const ModalEmpresa = ({
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white p-6 rounded-lg w-[800px] relative">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-blue-600 text-xl font-semibold">
-            Agregar Empresa
-          </h2>
-          <div className="text-sm text-gray-500">
-            Agregue su Empresa y ESC para Cerrar
+          <div>
+            <h2 className="text-blue-600 text-xl font-semibold">
+              Agregar Empresa
+            </h2>
+            <div className="text-sm text-gray-500">
+              Agregue su Empresa · ESC para cerrar
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            title="Cerrar"
+            aria-label="Cerrar"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition hover:bg-red-50 hover:text-red-600"
+          >
+            <FontAwesomeIcon icon={faTimes} className="text-lg" />
+          </button>
         </div>
 
         <div className="grid grid-cols-[100px,1fr,200px] gap-2 items-center">
@@ -285,8 +309,7 @@ const ModalEmpresa = ({
           </div>
 
           <label className="text-right">Razón Social:</label>
-          <input
-            type="text"
+          <TextoAjustable
             name="razonSocial"
             value={formData.razonSocial}
             onChange={handleChange}
@@ -411,92 +434,36 @@ const ModalEmpresa = ({
           <div />
         </div>
 
-        {/* Search Razón Social input */}
-        <div className="mt-4 mb-2">
-          <div className="flex items-center gap-2">
-            <label className="text-right w-[100px]">Razón Social:</label>
-            <div className="relative flex-grow">
-              <input
-                type="text"
-                className="w-full border rounded px-2 py-1"
-                placeholder="Buscar razón social..."
-                value={searchTerm}
-                onChange={handleSearchChange}
-                onKeyDown={handleSearchKeyDown}
-              />
-              {searchTerm && (
-                <button
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 text-red-500"
-                  onClick={() => {
-                    setSearchTerm("");
-                    setFilteredList(List);
-                  }}
-                >
-                  <FontAwesomeIcon icon={faTimes} />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Instructions */}
-        <div
-          className="mb-2 text-md text-red-600 flex items-center gap-2"
-          style={{ fontWeight: "500" }}
-        >
-          <FontAwesomeIcon icon={faMouse} className="text-blue-600" />
-          <span>
-            Click izquierdo: Llena los datos | Click derecho: Envía al registro
-          </span>
-        </div>
-
-        {/* Table section */}
-        <div className="mt-2">
-          <div className="border rounded">
-            <div className="max-h-[200px] overflow-y-auto">
-              <table className="w-full">
-                <thead className="bg-gray-100 sticky top-0">
-                  <tr>
-                    <th className="px-4 py-2 text-left">RUC</th>
-                    <th className="px-4 py-2 text-left">Raz. Social</th>
-                    <th className="px-4 py-2 text-left">Dirección</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredList.map((item, index) => (
-                    <tr
-                      key={index}
-                      onClick={() => {
-                        setFormData({
-                          ruc: item.rucEmpresa || "",
-                          razonSocial: item.razonEmpresa || "",
-                          direccion: item.direccionEmpresa || "",
-                          distrito: item.distritoEmpresa || "",
-                          provincia: item.provinciaEmpresa || "",
-                          departamento: item.departamentoEmpresa || "",
-                          telefonos: item.telefonoEmpresa || "",
-                          responsable: item.responsableEmpresa || "",
-                          email: item.emailEmpresa || "",
-                        }),
-                          setHabilitar(true);
-                        setPuedeHabilitar(true);
-                        setExisteRUC(false);
-                      }}
-                      onContextMenu={(e) => {
-                        e.preventDefault(), ReturnRS(item);
-                      }}
-                      className="cursor-pointer hover:bg-gray-50"
-                    >
-                      <td className="px-4 py-2">{item.rucEmpresa}</td>
-                      <td className="px-4 py-2">{item.razonEmpresa}</td>
-                      <td className="px-4 py-2">{item.direccionEmpresa}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <TablaBusquedaRuc
+          lista={filteredList}
+          getRuc={(item) => item.rucEmpresa}
+          getRazon={(item) => item.razonEmpresa}
+          getDireccion={(item) => item.direccionEmpresa}
+          busqueda={searchTerm}
+          onBuscar={handleSearchChange}
+          onEnter={handleSearchKeyDown}
+          onLimpiar={() => {
+            setSearchTerm("");
+            setFilteredList(List);
+          }}
+          onClickFila={(item) => {
+            setFormData({
+              ruc: item.rucEmpresa || "",
+              razonSocial: item.razonEmpresa || "",
+              direccion: item.direccionEmpresa || "",
+              distrito: item.distritoEmpresa || "",
+              provincia: item.provinciaEmpresa || "",
+              departamento: item.departamentoEmpresa || "",
+              telefonos: item.telefonoEmpresa || "",
+              responsable: item.responsableEmpresa || "",
+              email: item.emailEmpresa || "",
+            });
+            setHabilitar(true);
+            setPuedeHabilitar(true);
+            setExisteRUC(false);
+          }}
+          onEnviarFila={(item) => ReturnRS(item)}
+        />
       </div>
     </div>
   );
