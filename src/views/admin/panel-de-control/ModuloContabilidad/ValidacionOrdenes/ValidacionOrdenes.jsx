@@ -1,9 +1,10 @@
 import { useState } from "react";
 import Swal from "sweetalert2";
 import { useAuthStore } from "../../../../../store/auth";
-import { LABORATORIOS, listarOrdenes, validarOrden } from "../controllerContabilidad";
+import { LABORATORIOS, listarOrdenes, registrarPago, validarOrden } from "../controllerContabilidad";
 import { hoyISO } from "../fechas";
 import TarjetaValidacion, { ESTADOS } from "./TarjetaValidacion";
+import ModalPago from "./ModalPago";
 
 const CAMPO = "mt-1 rounded border border-gray-300 px-3 py-2 font-normal";
 
@@ -20,6 +21,7 @@ export default function ValidacionOrdenes() {
     const [ordenes, setOrdenes] = useState(null); // null: aún no se buscó
     const [buscando, setBuscando] = useState(false);
     const [guardandoId, setGuardandoId] = useState(null);
+    const [ordenPago, setOrdenPago] = useState(null); // orden cuyo pago se está registrando
 
     const cambiar = (campo) => (e) => setCriterios((previos) => ({ ...previos, [campo]: e.target.value }));
 
@@ -50,6 +52,14 @@ export default function ValidacionOrdenes() {
         } finally {
             setGuardandoId(null);
         }
+    };
+
+    // Si falla, ModalPago muestra el error y sigue abierto
+    const guardarPago = async (pago) => {
+        const actualizada = await registrarPago(ordenPago, { ...pago, usuario }, token);
+        setOrdenes((previas) => previas?.map((o) => (o.id === ordenPago.id ? actualizada : o)));
+        setOrdenPago(null);
+        Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Pago registrado", showConfirmButton: false, timer: 2000 });
     };
 
     const visibles = (ordenes ?? []).filter((orden) =>
@@ -99,7 +109,7 @@ export default function ValidacionOrdenes() {
                             <input type="search" value={textoOrden} onChange={(e) => setTextoOrden(e.target.value)} placeholder="N° de orden o norden" className={CAMPO} />
                         </label>
                         {(estado || textoOrden) && (
-                            <button type="button" onClick={() => { setEstado(""); setTextoOrden(""); }} className="py-2 text-sm font-semibold text-indigo-600 underline">
+                            <button type="button" onClick={() => { setEstado(""); setTextoOrden(""); }} className="py-2 text-sm font-semibold text-pink-600 underline">
                                 Limpiar filtros
                             </button>
                         )}
@@ -111,12 +121,14 @@ export default function ValidacionOrdenes() {
                     ) : (
                         <div className="flex flex-col gap-5">
                             {[...guias].map(([guia, ordenesGuia]) => (
-                                <TarjetaValidacion key={guia} guia={guia} ordenes={ordenesGuia} guardandoId={guardandoId} onValidar={validar} />
+                                <TarjetaValidacion key={guia} guia={guia} ordenes={ordenesGuia} guardandoId={guardandoId} onValidar={validar} onPago={setOrdenPago} />
                             ))}
                         </div>
                     )}
                 </>
             )}
+
+            {ordenPago && <ModalPago orden={ordenPago} onGuardar={guardarPago} onClose={() => setOrdenPago(null)} />}
         </div>
     );
 }

@@ -17,7 +17,7 @@ const ANCHOS = {
 
 const Dato = ({ titulo, valor }) => (
     <div>
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-400">{titulo}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-pink-400">{titulo}</p>
         <p className="text-sm font-medium text-slate-700">{valor || "—"}</p>
     </div>
 );
@@ -28,20 +28,20 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
 
     return (
         <section aria-label={`Guía ${guia}`} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <header className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-indigo-100 bg-gradient-to-r from-indigo-50 to-white px-4 py-3">
+            <header className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-pink-100 bg-gradient-to-r from-pink-50 to-white px-4 py-3">
                 <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-600 text-white">
                         <FontAwesomeIcon icon={faFileInvoice} />
                     </span>
                     <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-400">Guía</p>
-                        <h3 className="m-0 text-base font-bold text-indigo-950">{guia || "Sin número"}</h3>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-pink-400">Guía</p>
+                        <h3 className="m-0 text-base font-bold text-pink-950">{guia || "Sin número"}</h3>
                     </div>
                 </div>
                 <Dato titulo="Cliente" valor={primera.cliente} />
                 <Dato titulo="Fecha Registro" valor={primera.fechaRegistro} />
                 <Dato titulo="Cantidad Paciente" valor={primera.cantidadPaciente} />
-                <span className={`ml-auto inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${completa ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>
+                <span className={`ml-auto inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${completa ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
                     {completa ? <><FontAwesomeIcon icon={faCheck} /> Completa</> : `${sinNorden} sin norden`}
                 </span>
             </header>
@@ -64,7 +64,7 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-slate-700">
                         {filas.map((fila) => (
-                            <tr key={fila.id} className="hover:bg-indigo-50/40">
+                            <tr key={fila.id} className="hover:bg-pink-50/40">
                                 <td className="px-4 py-3">{renderNorden(fila)}</td>
                                 {COLUMNAS_FILA.map((columna) => (
                                     <td key={columna.key} className={`px-2 py-3 ${MONTOS.includes(columna.key) ? "text-right tabular-nums" : ""}`}>
