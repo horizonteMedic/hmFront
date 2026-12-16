@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMoneyBillWave, faTimes } from "@fortawesome/free-solid-svg-icons";
-import { USAR_PAGOS_DE_PRUEBA } from "../controllerContabilidad";
 import { hoyISO } from "../fechas";
 import { BANCOS, COMPROBANTES, TIPOS_PAGO, requiereBanco } from "../pagos";
 
@@ -130,12 +129,6 @@ export default function ModalPago({ orden, onGuardar, onClose }) {
                 </header>
 
                 <div className="flex flex-col gap-5 overflow-y-auto p-5">
-                    {USAR_PAGOS_DE_PRUEBA && (
-                        <p className="mb-0 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                            <strong>Modo prueba:</strong> el pago se guarda solo en este navegador.
-                        </p>
-                    )}
-
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label className={ETIQUETA} htmlFor="pago-fecha">Fecha del pago</label>

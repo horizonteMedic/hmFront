@@ -56,7 +56,7 @@ export default function ValidacionOrdenes() {
 
     // Si falla, ModalPago muestra el error y sigue abierto
     const guardarPago = async (pago) => {
-        const actualizada = await registrarPago(ordenPago, { ...pago, usuario }, token);
+        const actualizada = await registrarPago(ordenPago.id, { ...pago, usuario }, token);
         setOrdenes((previas) => previas?.map((o) => (o.id === ordenPago.id ? actualizada : o)));
         setOrdenPago(null);
         Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Pago registrado", showConfirmButton: false, timer: 2000 });
