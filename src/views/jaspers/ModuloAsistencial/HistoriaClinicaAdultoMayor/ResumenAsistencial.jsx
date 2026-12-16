@@ -205,7 +205,7 @@ export default async function ResumenAsistencial(data = {}, docExistente = null)
     encabezado: (yInicio) =>
       FilaEtiquetaValorAsistencial(
         doc,
-        [{ etiqueta: "Tipo de destino:", valor: data.tipoDestino, ancho: ANCHO }],
+        [{ etiqueta: "Tipo de destino:", valor: data.destino, ancho: ANCHO }],
         { x: X, y: yInicio }
       ),
     altoEncabezado: ALTO_FILA,

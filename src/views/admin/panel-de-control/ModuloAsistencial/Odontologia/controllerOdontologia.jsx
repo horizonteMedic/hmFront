@@ -190,8 +190,11 @@ const LBL_POR_DIENTE = [
 ];
 
 // GET /api/odontogramas-asistencial/ticket/{numeroTicket} responde SIEMPRE con el paciente y el ticket; si el ticket
-// todavía no tiene odontograma, "resultado.id" viene null y los dientes vienen vacíos (= Normal).
+// todavía no tiene odontograma, "resultado.id" viene null y los dientes vienen vacíos (= Normal), salvo que el paciente
+// tenga uno anterior: entonces viene precargado con ese (precargado = true, numeroTicketOrigen = ticket de origen). Lo
+// precargado se trata como un registro NUEVO de este ticket: sin id ni auditoría y con la fecha de hoy.
 const formFromOdontograma = (resultado, prev) => {
+  const precargado = resultado.precargado === true;
   const paciente = resultado.paciente ?? {};
   const ticket = resultado.infoTicket ?? {};
   const edad = paciente.edad ?? ticket.pacienteEdad;
@@ -206,8 +209,9 @@ const formFromOdontograma = (resultado, prev) => {
     sexo: convertirGenero(paciente.sexo) ?? "",
     edad: edad ? `${edad} años` : "",
     empresa: ticket.empresa ?? "",
+    numeroTicketOrigen: precargado ? resultado.numeroTicketOrigen ?? "" : "",
   };
-  if (!resultado.id) return base;
+  if (!resultado.id && !precargado) return base;
 
   // "usuarioFirma" viaja como username: EmpleadoComboBox resuelve el nombre a mostrar buscándolo entre los empleados.
   const medico = resultado.usuarioFirma
@@ -216,15 +220,15 @@ const formFromOdontograma = (resultado, prev) => {
 
   return {
     ...base,
-    id: resultado.id,
-    ticketImprimir: String(resultado.numeroTicket ?? ""),
+    id: precargado ? null : resultado.id,
+    ticketImprimir: precargado ? "" : String(resultado.numeroTicket ?? ""),
     ...Object.fromEntries(LBL_POR_DIENTE.map((lbl, i) => [`d${i + 1}`, labelParaLeer(resultado[`lbl${lbl}`])])),
-    fechaExam: resultado.fechaOd ?? prev.fechaExam,
+    fechaExam: precargado ? prev.fechaExam : resultado.fechaOd ?? prev.fechaExam,
     observaciones: resultado.txtObservaciones || "",
     observacionesCie10: resultado.observacionesCie10 || "",
     procedimiento: resultado.procedimiento || "",
     tipoDiagnostico: resultado.tipoDiagnostico ?? "",
-    tipoDestino: resultado.tipoDestino ?? "",
+    destino: resultado.destino ?? "",
     observacionesDestino: resultado.observacionesDestino ?? "",
     // Ficha médica: los 6 hallazgos (booleanos) y las piezas con caries / ausentes (las calcula el backend)
     ...Object.fromEntries(CLAVES_HALLAZGOS.map((clave) => [clave, Boolean(resultado[clave])])),
@@ -232,11 +236,11 @@ const formFromOdontograma = (resultado, prev) => {
     piezasAusentes: resultado.piezasAusentes ?? "",
     ...medico,
     // Registro existente: queda bloqueado hasta "Habilitar edición" (useRegistroEditable) + auditoría
-    tieneRegistro: true,
-    userRegistro: resultado.usuarioRegistro ?? "",
-    fechaRegistro: resultado.fechaRegistro ?? "",
-    usuarioActualizacion: resultado.usuarioActualizacion ?? "",
-    fechaActualizacion: resultado.fechaActualizacion ?? "",
+    tieneRegistro: !precargado,
+    userRegistro: precargado ? "" : resultado.usuarioRegistro ?? "",
+    fechaRegistro: precargado ? "" : resultado.fechaRegistro ?? "",
+    usuarioActualizacion: precargado ? "" : resultado.usuarioActualizacion ?? "",
+    fechaActualizacion: precargado ? "" : resultado.fechaActualizacion ?? "",
   };
 };
 
@@ -262,7 +266,7 @@ export const BuscarPorTicket = async (numeroTicket, token, setForm) => {
 
   setForm((prev) => ({ ...prev, ...formFromOdontograma(resultado, prev), ...formFromRecetas(recetas) }));
 
-  if (resultado.id) {
+  if (resultado.id && resultado.precargado !== true) {
     Swal.fire("Alerta", "Este ticket ya cuenta con un Odontograma registrado.", "warning");
   }
 };
@@ -285,7 +289,7 @@ const construirBodyAsistencial = (form) => ({
   usuarioFirma: form.user_medicoFirma,
   procedimiento: form.procedimiento,
   tipoDiagnostico: form.tipoDiagnostico || null,
-  tipoDestino: form.tipoDestino || null,
+  destino: form.destino || null,
   observacionesDestino: form.observacionesDestino ?? "",
   // piezasConCaries / piezasAusentes son de solo lectura (las calcula el backend): no se envían.
   ...Object.fromEntries(CLAVES_HALLAZGOS.map((clave) => [clave, Boolean(form[clave])])),
@@ -368,7 +372,7 @@ export const PrintOdontogramaAsistencial = async (numeroTicket, token, datosFoot
       Swal.fire("No encontrado", `No existe un ticket registrado con el N° ${formatearTicketAsistencial(numeroTicket)}.`, "error");
       return;
     }
-    if (!resultado.id) {
+    if (!resultado.id || resultado.precargado === true) {
       Swal.fire("Sin Odontograma", `El ticket N° ${formatearTicketAsistencial(numeroTicket)} todavía no tiene un Odontograma registrado.`, "warning");
       return;
     }

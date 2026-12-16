@@ -33,7 +33,12 @@ import SearchButton from "../../../../components/reusableComponents/SearchButton
 import InputTextOneLine from "../../../../components/reusableComponents/InputTextOneLine";
 import { InputTextArea } from "../../../../components/reusableComponents/ResusableComponents";
 import { SelectField } from "../../../../components/reusableComponents/InputSelect";
-import { TIPOS_DESTINO, TIPOS_DIAGNOSTICO_ODONTOLOGIA } from "../../../../utils/registroAsistencialUtils";
+import {
+  TIPOS_DESTINO,
+  TIPOS_DIAGNOSTICO_ODONTOLOGIA,
+  mensajeDatosPrecargados,
+} from "../../../../utils/registroAsistencialUtils";
+import AvisoInfo from "../../../../components/reusableComponents/AvisoInfo";
 import AccionesRegistroHeader from "../../../../components/reusableComponents/AccionesRegistroHeader";
 import AuditoriaRegistro from "../../../../components/reusableComponents/AuditoriaRegistro";
 import BotonesForm from "../../../../components/templates/BotonesForm";
@@ -53,7 +58,7 @@ const CAMPOS_EDITABLES = [
   ...CAMPOS_OBSERVACIONES,
   "procedimiento",
   "tipoDiagnostico",
-  "tipoDestino",
+  "destino",
   "observacionesDestino",
   ...CLAVES_HALLAZGOS,
   "user_medicoFirma",
@@ -77,7 +82,7 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
     procedimiento: "",
     tipoDiagnostico: "",
     // Destino del paciente al terminar la atención.
-    tipoDestino: "",
+    destino: "",
     observacionesDestino: "",
     fechaExam: today,
     nombres: "",
@@ -150,6 +155,8 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
 
     // Control de UI: false = mostrar Guardar (nuevo) / true = mostrar Editar (ya existe)
     tieneRegistro: false,
+    // Ticket del que el backend copió el odontograma (precargado), para el aviso.
+    numeroTicketOrigen: "",
 
     // Auditoría
     userRegistro: "",
@@ -366,6 +373,10 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
               />
             )}
 
+            {!form.tieneRegistro && (
+              <AvisoInfo mensaje={mensajeDatosPrecargados(form.numeroTicketOrigen)} />
+            )}
+
             {/*superior*/}
             <SectionFieldset legend="Información del Examen" className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 mb-6">
               <div className="flex gap-x-3 w-full">
@@ -505,14 +516,14 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
                   <SectionFieldset legend="Destino" className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                     <SelectField
                       label="Tipo de destino"
-                      name="tipoDestino"
-                      value={form.tipoDestino ?? ""}
+                      name="destino"
+                      value={form.destino ?? ""}
                       onChange={handleChangeSimple}
                       options={TIPOS_DESTINO}
                       inline
                       disabled={camposDeshabilitados}
-                      edited={isFieldEdited("tipoDestino")}
-                      onRevert={() => revertField("tipoDestino")}
+                      edited={isFieldEdited("destino")}
+                      onRevert={() => revertField("destino")}
                       labelWidth="130px"
                     />
                     <InputTextArea

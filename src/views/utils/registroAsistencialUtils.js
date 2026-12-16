@@ -752,7 +752,7 @@ export const MOTIVOS_ATENCION = [
   { value: "EMERGENCIA", label: "EMERGENCIA" },
 ];
 
-// Opciones del select "Tipo de destino" (campo tipoDestino) de las Historias Clínicas asistenciales y de Odontología
+// Opciones del select "Tipo de destino" (campo destino) de las Historias Clínicas asistenciales y de Odontología
 // asistencial. Sin tildes, igual que TIPOS_DIAGNOSTICO.
 export const TIPOS_DESTINO = [
   "ALTA",
@@ -766,3 +766,11 @@ export const TIPOS_DIAGNOSTICO_ODONTOLOGIA = [
   "ENFERMEDAD COMUN",
   "REINCORPORACION LABORAL",
 ].map((tipo) => ({ value: tipo, label: tipo }));
+
+// Cuando el ticket todavía no tiene su propio registro, el backend lo devuelve precargado con el último del paciente
+// (precargado = true, numeroTicketOrigen = ticket del que salen los datos). Recién se guarda en este ticket al registrar.
+// Devuelve el aviso para mostrar en el formulario, o "" si no hay datos copiados.
+export const mensajeDatosPrecargados = (numeroTicketOrigen) =>
+  numeroTicketOrigen
+    ? `Datos copiados del ticket #${formatearTicketAsistencial(numeroTicketOrigen)}. Se guardarán en este ticket recién al registrar.`
+    : "";

@@ -45,7 +45,9 @@ const rutaJasperResumen =
 const unwrap = (res) => (res && typeof res === "object" && "resultado" in res ? res.resultado : res);
 
 const pacienteDe = (data) => data?.paciente ?? data?.antecedentesInformativos?.paciente ?? null;
-const tieneHistoria = (data) => data.id !== null && data.id !== undefined && data.id !== "";
+// Una historia precargada (copiada de otro ticket por el backend) todavía no es de este ticket: no cuenta como registro.
+const tieneHistoria = (data) =>
+    data.precargado !== true && data.id !== null && data.id !== undefined && data.id !== "";
 
 const boolToSiNo = (value) => (value === true ? "SI" : value === false ? "NO" : undefined);
 const siNoToBool = (value) => (value === "SI" ? true : value === "NO" ? false : null);
@@ -195,7 +197,7 @@ const formFromHistoriaPropia = (data, today) => ({
     examenesAuxiliares: data.examenesAuxiliares ?? "",
     seguimientoYControl: data.seguimientoYControl ?? "",
     diagnosticoCie10: data.diagnosticoCie10 ?? "",
-    tipoDestino: data.tipoDestino ?? "",
+    destino: data.destino ?? "",
     observacionesDestino: data.observacionesDestino ?? "",
 });
 
@@ -212,9 +214,9 @@ const formFromInformativos = (data) => ({
     ...formFromAntecedentesInformativos(data.antecedentesInformativos),
 });
 
-// Motivo de atención: es del ticket, no de la Historia Clínica, así que no se copia de un registro previo. Mientras el
-// backend no lo entregue, se lee de la historia guardada o del infoTicket (lo que llegue primero).
-const motivoAtencionDe = (data) => data.motivoAtencion ?? data.infoTicket?.motivoAtencion ?? "";
+// Motivo de atención: es del ticket, no de la Historia Clínica (el backend lo guarda en el ticket), así que no se copia
+// de un registro previo. Manda el del infoTicket; si no viniera, el de la historia.
+const motivoAtencionDe = (data) => data.infoTicket?.motivoAtencion ?? data.motivoAtencion ?? "";
 
 const formFromHistoria = (data, today) => ({
     ...formFromHistoriaPropia(data, today),
@@ -252,6 +254,9 @@ export const VerifyTR = async (numeroTicket, token, set, today, listaEmpleados) 
         return;
     }
 
+    // Ticket sin Historia propia: el backend la devuelve precargada con la última del paciente (precargado = true).
+    // Se trata como registro NUEVO de este ticket: sin id ni auditoría de la historia de origen y con la fecha de hoy.
+    const precargado = data.precargado === true;
     const tieneRegistro = tieneHistoria(data);
 
     set((prev) => ({
@@ -275,6 +280,15 @@ export const VerifyTR = async (numeroTicket, token, set, today, listaEmpleados) 
         fechaRegistro: data.fechaRegistro ?? "",
         usuarioActualizacion: data.usuarioActualizacion ?? "",
         fechaActualizacion: data.fechaActualizacion ?? "",
+        numeroTicketOrigen: precargado ? data.numeroTicketOrigen ?? "" : "",
+        ...(precargado && {
+            id: null,
+            fecha_apertura_hcl: today,
+            userRegistro: "",
+            fechaRegistro: "",
+            usuarioActualizacion: "",
+            fechaActualizacion: "",
+        }),
     }));
 
     if (tieneRegistro) {
@@ -291,7 +305,8 @@ export const VerifyTR = async (numeroTicket, token, set, today, listaEmpleados) 
     const errorEdad = mensajeEdadFueraDeRango(paciente.edad, RANGO_EDAD_HC.mujerVaronAdulto);
     if (errorEdad) {
         await Swal.fire("Paciente fuera del rango de edad", errorEdad, "warning");
-    } else {
+    } else if (!precargado) {
+        // Si el backend ya la precargó, no se ofrece además elegir una historia previa (el formulario lo avisa).
         await OpenModalHistorialPrevio(numeroTicket, token, set, today, listaEmpleados);
     }
 };
@@ -397,7 +412,7 @@ const construirBody = (form) => ({
     examenesAuxiliares: form.examenesAuxiliares ?? "",
     seguimientoYControl: form.seguimientoYControl ?? "",
     diagnosticoCie10: form.diagnosticoCie10 ?? "",
-    tipoDestino: form.tipoDestino || null,
+    destino: form.destino || null,
     observacionesDestino: form.observacionesDestino ?? "",
     doctorAsignado: form.nombre_medico ?? "",
 });
@@ -673,7 +688,7 @@ const construirDatosResumen = (data, triaje, numeroTicket) => {
         cita: historia.seguimientoYControl || formatearFechaCorta(triaje?.fechaCita ?? ""),
         tipoDiagnostico: historia.tipoDiagnostico ?? "",
         areaTrabajo: ticket.area ?? "",
-        tipoDestino: historia.tipoDestino ?? "",
+        destino: historia.destino ?? "",
         observacionesDestino: historia.observacionesDestino ?? "",
     };
 };

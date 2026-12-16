@@ -8,6 +8,7 @@ import AccionesRegistroHeader from "../../../../../components/reusableComponents
 import PatologiasAdicionales from "../../AntecedentesPatologicos/PatologiasAdicionales";
 import AuditoriaRegistro from "../../../../../components/reusableComponents/AuditoriaRegistro";
 import AvisoError from "../../../../../components/reusableComponents/AvisoError";
+import AvisoInfo from "../../../../../components/reusableComponents/AvisoInfo";
 import SearchButton from "../../../../../components/reusableComponents/SearchButton";
 import CIE10List from "../../../../../components/reusableComponents/CIE10List";
 import RevertButton from "../../../../../components/reusableComponents/RevertButton";
@@ -28,6 +29,7 @@ import {
   avisarFechaVacunaFutura,
   erroresObligatoriosHC,
   esFechaFutura,
+  mensajeDatosPrecargados,
   mensajeEdadFueraDeRango,
 } from "../../../../../utils/registroAsistencialUtils";
 import { buildAuditoria } from "../../../../../utils/auditoriaUtils";
@@ -87,7 +89,7 @@ const CAMPOS_EDITABLES = [
   "seguimientoYControl",
   "observaciones",
   "diagnosticoCie10",
-  "tipoDestino",
+  "destino",
   "observacionesDestino",
   "user_medicoFirma",
   "nombre_medico",
@@ -172,6 +174,7 @@ export default function HistoriaClinicaAdultoMayor() {
     id: null,
     pacienteId: null,
     tieneRegistro: false,
+    numeroTicketOrigen: "", // ticket del que el backend copió los datos (precargado)
     userRegistro: "",
     fechaRegistro: "",
     usuarioActualizacion: "",
@@ -288,7 +291,7 @@ export default function HistoriaClinicaAdultoMayor() {
     // Diagnósticos CIE10 elegidos con el buscador (texto "CIE 10: <código> - <descripción>", uno por línea).
     diagnosticoCie10: "",
     // Destino del paciente al terminar la atención.
-    tipoDestino: "",
+    destino: "",
     observacionesDestino: "",
     // true tras un intento de guardar: recién ahí se muestran los errores de campos obligatorios (Tipo de
     // diagnóstico). Vuelve a false con cualquier limpieza/búsqueda, porque parten del estado inicial.
@@ -494,6 +497,7 @@ export default function HistoriaClinicaAdultoMayor() {
       />
 
       <AvisoError mensaje={errorEdad} className="mb-0" />
+      {!form.tieneRegistro && <AvisoInfo mensaje={mensajeDatosPrecargados(form.numeroTicketOrigen)} className="mb-0" />}
 
       {/* ===== SECCIÓN: DATOS GENERALES ===== */}
       <SectionFieldset legend="Datos del registro" className="grid grid-cols-1 lg:grid-cols-3 gap-x-4 gap-y-3">
@@ -832,14 +836,14 @@ export default function HistoriaClinicaAdultoMayor() {
       <SectionFieldset legend="Destino" className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <SelectField
           label="Tipo de destino"
-          name="tipoDestino"
-          value={form.tipoDestino ?? ""}
+          name="destino"
+          value={form.destino ?? ""}
           onChange={handleChangeSimple}
           options={TIPOS_DESTINO}
           inline
           disabled={camposDeshabilitados}
-          edited={isFieldEdited("tipoDestino")}
-          onRevert={() => revertField("tipoDestino")}
+          edited={isFieldEdited("destino")}
+          onRevert={() => revertField("destino")}
           labelWidth="120px"
         />
         <InputTextArea
