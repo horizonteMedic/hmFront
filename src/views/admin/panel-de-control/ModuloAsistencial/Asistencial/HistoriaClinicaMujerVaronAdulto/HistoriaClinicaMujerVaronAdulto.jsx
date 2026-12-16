@@ -8,7 +8,6 @@ import AccionesRegistroHeader from "../../../../../components/reusableComponents
 import PatologiasAdicionales from "../../AntecedentesPatologicos/PatologiasAdicionales";
 import AuditoriaRegistro from "../../../../../components/reusableComponents/AuditoriaRegistro";
 import AvisoError from "../../../../../components/reusableComponents/AvisoError";
-import AvisoInfo from "../../../../../components/reusableComponents/AvisoInfo";
 import CIE10List from "../../../../../components/reusableComponents/CIE10List";
 import RevertButton from "../../../../../components/reusableComponents/RevertButton";
 import { SelectField } from "../../../../../components/reusableComponents/InputSelect";
@@ -23,7 +22,6 @@ import {
   avisarFechaVacunaFutura,
   erroresObligatoriosHC,
   esFechaFutura,
-  mensajeDatosPrecargados,
   mensajeEdadFueraDeRango,
 } from "../../../../../utils/registroAsistencialUtils";
 import { buildAuditoria } from "../../../../../utils/auditoriaUtils";
@@ -95,7 +93,6 @@ export default function HistoriaClinicaMujerVaronAdulto() {
     id: null,
     pacienteId: null,
     tieneRegistro: false,
-    numeroTicketOrigen: "", // ticket del que el backend copió los datos (precargado)
     userRegistro: "",
     fechaRegistro: "",
     usuarioActualizacion: "",
@@ -345,7 +342,6 @@ export default function HistoriaClinicaMujerVaronAdulto() {
       />
 
       <AvisoError mensaje={errorEdad} className="mb-0" />
-      {!form.tieneRegistro && <AvisoInfo mensaje={mensajeDatosPrecargados(form.numeroTicketOrigen)} className="mb-0" />}
 
       <SectionFieldset legend="Datos del registro" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <InputTextOneLine

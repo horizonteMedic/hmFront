@@ -767,8 +767,8 @@ export const TIPOS_DIAGNOSTICO_ODONTOLOGIA = [
   "REINCORPORACION LABORAL",
 ].map((tipo) => ({ value: tipo, label: tipo }));
 
-// Cuando el ticket todavía no tiene su propio registro, el backend lo devuelve precargado con el último del paciente
-// (precargado = true, numeroTicketOrigen = ticket del que salen los datos). Recién se guarda en este ticket al registrar.
+// Odontología asistencial: si el ticket todavía no tiene odontograma, el backend lo devuelve precargado con el último
+// del paciente (precargado = true, numeroTicketOrigen = ticket del que salen los datos). Recién se guarda en este ticket al registrar.
 // Devuelve el aviso para mostrar en el formulario, o "" si no hay datos copiados.
 export const mensajeDatosPrecargados = (numeroTicketOrigen) =>
   numeroTicketOrigen

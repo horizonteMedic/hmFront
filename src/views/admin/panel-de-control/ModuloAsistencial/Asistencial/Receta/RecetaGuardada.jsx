@@ -29,9 +29,10 @@ const ESTILOS = {
  * Una receta YA GUARDADA del ticket (solo lectura), completa: cabecera con su N°, estado, fecha, usuario e inventario, y
  * la lista de medicamentos con el estado de cada uno. La receta pendiente (falta que farmacia la entregue) se destaca
  * con color ámbar para que se note de inmediato y, con `onEditar`, ofrece «Editar receta». `numero` es su orden dentro
- * del ticket (1 = la más antigua).
+ * del ticket (1 = la más antigua). Con `informativa` es la receta de OTRO ticket que solo se muestra para consultar
+ * (p. ej. la de la atención anterior en Odontología): sin el aviso de pendiente ni «Editar receta».
  */
-export default function RecetaGuardada({ receta, numero, onEditar = null }) {
+export default function RecetaGuardada({ receta, numero, onEditar = null, informativa = false }) {
     const estado = estadoDeReceta(receta);
     const { texto, clases } = ESTADOS_RECETA[estado];
     const detalles = receta.detalles ?? [];
@@ -51,7 +52,7 @@ export default function RecetaGuardada({ receta, numero, onEditar = null }) {
                 )}
             </header>
 
-            {estado === "pendiente" && (
+            {estado === "pendiente" && !informativa && (
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 px-3 py-2">
                     <p className="flex-1 text-sm text-amber-800 font-medium">
                         Falta que farmacia entregue esta receta (Inventario &gt; Entrega por Ticket). Mientras siga pendiente no se puede abrir otra receta.

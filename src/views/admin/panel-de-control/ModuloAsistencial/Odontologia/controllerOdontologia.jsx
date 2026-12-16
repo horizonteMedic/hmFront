@@ -264,7 +264,19 @@ export const BuscarPorTicket = async (numeroTicket, token, setForm) => {
     return;
   }
 
-  setForm((prev) => ({ ...prev, ...formFromOdontograma(resultado, prev), ...formFromRecetas(recetas) }));
+  // Odontograma precargado con el de otro ticket: la receta de esa atención se muestra solo para consultar (no se copia
+  // a este ticket ni se vuelve a recetar). Las anuladas no se muestran.
+  const numeroTicketOrigen = resultado.precargado === true ? resultado.numeroTicketOrigen : null;
+  const recetasTicketOrigen = numeroTicketOrigen
+    ? (await ObtenerRecetas(numeroTicketOrigen, token)).filter((receta) => !receta.anulada)
+    : [];
+
+  setForm((prev) => ({
+    ...prev,
+    ...formFromOdontograma(resultado, prev),
+    ...formFromRecetas(recetas),
+    recetasTicketOrigen,
+  }));
 
   if (resultado.id && resultado.precargado !== true) {
     Swal.fire("Alerta", "Este ticket ya cuenta con un Odontograma registrado.", "warning");
@@ -402,13 +414,20 @@ const rutaJasperFicha = "../../../../jaspers/ModuloAsistencial/Odontologia/Ficha
 
 // El cargo del trabajador en la empresa sale del ticket (TicketDTO.cargo, dentro de `infoTicket` del odontograma del ticket):
 // el /reporte no lo trae. Si la consulta falla, la ficha se imprime sin cargo.
-const obtenerCargoDelTicket = async (numeroTicket, token) => {
+// Lo que la Ficha Médica necesita y el reporte (/reporte) no trae: el cargo del ticket y el destino del paciente (Tipo de
+// destino y Observaciones del destino), que sí vienen en GET .../ticket/{numeroTicket}. Si falla, quedan en blanco.
+const obtenerDatosExtraFicha = async (numeroTicket, token) => {
   try {
     const res = await getFetchAsistencial(`${odontogramaTicketUrl}/${numeroTicket}`, token);
-    return res?.resultado?.infoTicket?.cargo ?? "";
+    const resultado = res?.resultado ?? {};
+    return {
+      cargo: resultado.infoTicket?.cargo ?? "",
+      destino: resultado.destino ?? "",
+      observacionesDestino: resultado.observacionesDestino ?? "",
+    };
   } catch (error) {
-    console.error("No se pudo obtener el cargo del ticket:", error);
-    return "";
+    console.error("No se pudieron obtener el cargo y el destino del ticket:", error);
+    return { cargo: "", destino: "", observacionesDestino: "" };
   }
 };
 
@@ -422,10 +441,11 @@ export const PrintFichaOdontologica = async (numeroTicket, token, datosFooter) =
   LoadingDefault("Cargando Formato a Imprimir");
 
   try {
-    // El cargo se consulta del ticket al mismo tiempo que el reporte (si algún día el reporte lo trae, ése tiene prioridad).
-    const [res, cargoTicket] = await Promise.all([
+    // El cargo y el destino se consultan del ticket al mismo tiempo que el reporte (si algún día el reporte los trae, ése
+    // tiene prioridad).
+    const [res, extra] = await Promise.all([
       getFetchAsistencial(reporteTicketUrl(numeroTicket), token),
-      obtenerCargoDelTicket(numeroTicket, token),
+      obtenerDatosExtraFicha(numeroTicket, token),
     ]);
     const resultado = res?.resultado;
 
@@ -449,7 +469,9 @@ export const PrintFichaOdontologica = async (numeroTicket, token, datosFooter) =
     await modulo.default({
       ...resultado,
       numeroTicket: resultado.numeroTicket ?? numeroTicket,
-      cargo: resultado.cargo || cargoTicket,
+      cargo: resultado.cargo || extra.cargo,
+      destino: resultado.destino || extra.destino,
+      observacionesDestino: resultado.observacionesDestino || extra.observacionesDestino,
       digitalizacion: [...firmaPaciente, ...selloMedico],
       ...datosFooter,
     });

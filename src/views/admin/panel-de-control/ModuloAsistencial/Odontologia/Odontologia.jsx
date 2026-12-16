@@ -44,6 +44,8 @@ import AuditoriaRegistro from "../../../../components/reusableComponents/Auditor
 import BotonesForm from "../../../../components/templates/BotonesForm";
 import ComplementosDesplegables from "../Asistencial/ComplementosLaArena/ComplementosDesplegables";
 import { RECETA_ESTADO_INICIAL } from "../Asistencial/Receta/controllerReceta";
+import RecetaGuardada from "../Asistencial/Receta/RecetaGuardada";
+import { formatearTicketAsistencial } from "../../../../utils/ticketAsistencial";
 import { CAMPOS_DIENTES, CAMPOS_OBSERVACIONES } from "./camposOdontologia";
 import { CLAVES_HALLAZGOS, CONTADORES_INICIALES, HALLAZGOS_INICIALES } from "./estadosOdontograma";
 
@@ -157,6 +159,8 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
     tieneRegistro: false,
     // Ticket del que el backend copió el odontograma (precargado), para el aviso.
     numeroTicketOrigen: "",
+    // Recetas del ticket de origen (solo informativas, ver BuscarPorTicket).
+    recetasTicketOrigen: [],
 
     // Auditoría
     userRegistro: "",
@@ -548,6 +552,29 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
                       onRevert={revertMedico}
                     />
                   </SectionFieldset>
+
+                  {/* ===== RECETA DE LA ATENCIÓN ANTERIOR (solo informativa) =====
+                      Con el odontograma precargado de otro ticket se muestra lo que se le recetó entonces, para consultar.
+                      No se copia ni se vuelve a recetar: la receta de este ticket se genera aparte, en la sección Receta. */}
+                  {!form.tieneRegistro && form.recetasTicketOrigen?.length > 0 && (
+                    <SectionFieldset
+                      legend={`Receta del ticket #${formatearTicketAsistencial(form.numeroTicketOrigen)} (solo informativa)`}
+                      className="mt-3 space-y-3"
+                    >
+                      <p className="text-sm text-gray-600">
+                        Es la receta de la atención anterior: solo se muestra para consultar y no se vuelve a recetar. Si el
+                        paciente necesita medicamentos, genere una receta nueva para este ticket.
+                      </p>
+                      {form.recetasTicketOrigen.map((receta, i) => (
+                        <RecetaGuardada
+                          key={receta.id ?? i}
+                          receta={receta}
+                          numero={form.recetasTicketOrigen.length - i}
+                          informativa
+                        />
+                      ))}
+                    </SectionFieldset>
+                  )}
 
                   {/* ===== SECCIÓN: RECETA (La Arena) =====
                       Misma receta de las Historias Clínicas: aparece al pulsar «Generar Receta», se guarda con el Guardar

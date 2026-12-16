@@ -252,3 +252,53 @@ html.tema-asistencial .scrollbar-tabs::-webkit-scrollbar-thumb { background-colo
 /* utilidades con !important (paginador) */
 html.tema-asistencial [class~="!bg-[#233245]"]:not(nav, nav *) { background-color: var(--asis-oscuro) !important; }
 html.tema-asistencial [class~="!bg-[#fc6b03]"]:not(nav, nav *) { background-color: var(--asis-acento) !important; }
+
+/* ---------- Modal de selección en lista (input: "radio") ----------
+   Uso: Swal.fire({ input: "radio", customClass: { popup: "swal-lista-radio" }, ... }).
+   Las opciones van una debajo de otra como tarjetas, con scroll si son muchas (por defecto SweetAlert2
+   las pone en fila y se salen del popup). */
+.swal-lista-radio .swal2-radio {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  max-height: 45vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 1em 1.2em 0 !important;
+  padding: 2px;
+}
+.swal-lista-radio .swal2-radio label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 8px 12px;
+  border: 1px solid #d7dde5;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.swal-lista-radio .swal2-radio label:hover {
+  border-color: #0d9488;
+  background: #f0fdfa;
+}
+.swal-lista-radio .swal2-radio label:has(input:checked) {
+  border-color: #0d9488;
+  background: #e6fbf8;
+  box-shadow: 0 0 0 1px #0d9488 inset;
+}
+.swal-lista-radio .swal2-radio input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #0d9488;
+  flex-shrink: 0;
+}
+.swal-lista-radio .swal2-radio .swal2-label {
+  margin: 0;
+  font-size: 13px;
+  color: #1f2937;
+  text-align: left;
+}

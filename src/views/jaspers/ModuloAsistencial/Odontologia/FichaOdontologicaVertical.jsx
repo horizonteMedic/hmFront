@@ -17,7 +17,8 @@ import { dibujarEstadoVectorial, tieneDibujoVectorial } from "./OdontogramaDigit
 // GET /api/odontogramas-asistencial/ticket/{numeroTicket}/reporte (OdontogramaHistorialReporteDTO): numeroTicket, nombres, dni,
 // edad, sexo, empresa, sede, fechaOd, lbl11..lbl48, txtObservaciones, procedimiento, piezasConCaries, piezasAusentes, los 6
 // hallazgos (gingivitis, sarroDental, placaBacteriana, periodontitis, necrosisPulpar, remanenteRadicularPresente), más
-// `cargo` (el reporte no lo trae: el controller lo toma del ticket) y `digitalizacion` (firmas/sello).
+// `cargo`, `destino` y `observacionesDestino` (el reporte no los trae: el controller los toma del ticket) y
+// `digitalizacion` (firmas/sello).
 
 const FONT = "helvetica";
 const X = 15; // margen izquierdo
@@ -328,17 +329,55 @@ const filasObservaciones = (datos) => {
   return [
     { etiqueta: "Piezas con Caries:", valor: datos.piezasConCaries ?? piezasConEstado(dientes, "cariada"), minAlto: 7 },
     { etiqueta: "Piezas ausentes:", valor: datos.piezasAusentes ?? piezasConEstado(dientes, "ausente"), minAlto: 7 },
-    { etiqueta: "Otros:", valor: datos.txtObservaciones, minAlto: 12 },
+    // minAlto 9 (antes 12) deja lugar a la fila del destino sin pasar las firmas a otra página; el cuadro crece con el texto.
+    { etiqueta: "Otros:", valor: datos.txtObservaciones, minAlto: 9 },
   ];
+};
+
+// Fila del destino: "Tipo de destino" y, a su lado, "Obs. destino" (Observaciones del destino), en una sola fila para que
+// la ficha siga entrando en una página. Los dos cuadros crecen juntos si el texto ocupa varias líneas.
+const DESTINO_TIPO_W = 48; // cuadro del tipo de destino
+const DESTINO_OBS_ETIQUETA_W = 22;
+
+const medirDestino = (doc, datos) => {
+  doc.setFont(FONT, "normal").setFontSize(8);
+  const anchoObs = ANCHO - ETIQUETA_W - DESTINO_TIPO_W - DESTINO_OBS_ETIQUETA_W;
+  const tipo = doc.splitTextToSize(texto(datos.destino), DESTINO_TIPO_W - 4);
+  const obs = doc.splitTextToSize(texto(datos.observacionesDestino), anchoObs - 4);
+  const alto = Math.max(7, Math.max(tipo.length, obs.length) * altoLinea(doc) + 3.5);
+  return { tipo, obs, anchoObs, alto };
+};
+
+const drawFilaDestino = (doc, datos, yPos) => {
+  const { tipo, obs, anchoObs, alto } = medirDestino(doc, datos);
+  const xTipo = X + ETIQUETA_W;
+  const xEtiquetaObs = xTipo + DESTINO_TIPO_W;
+  const xObs = xEtiquetaObs + DESTINO_OBS_ETIQUETA_W;
+
+  doc.setTextColor(0, 0, 0);
+  doc.setFont(FONT, "bold").setFontSize(8);
+  doc.text("Tipo de destino:", X + 2, yPos + 4.6);
+  doc.text("Obs. destino:", xEtiquetaObs + 2, yPos + 4.6);
+
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(0.2);
+  doc.rect(xTipo, yPos, DESTINO_TIPO_W, alto);
+  doc.rect(xObs, yPos, anchoObs, alto);
+  doc.setFont(FONT, "normal").setFontSize(8);
+  doc.text(tipo, xTipo + 2, yPos + 4.2);
+  doc.text(obs, xObs + 2, yPos + 4.2);
+  return yPos + alto;
 };
 
 const alturaObservaciones = (doc, datos) =>
   6 +
   filasObservaciones(datos).reduce((suma, { valor, minAlto }) => suma + medirFila(doc, valor, minAlto).alto + FILA_GAP, 0) +
+  medirDestino(doc, datos).alto +
+  FILA_GAP +
   3 +
   Math.ceil(HALLAZGOS_BUCALES.length / 3) * ALTO_FILA_HALLAZGOS;
 
-// Piezas con caries, piezas ausentes y otros en cuadros; debajo los 6 hallazgos con su casilla (X si está marcado).
+// Piezas con caries, piezas ausentes, otros y el destino en cuadros; debajo los 6 hallazgos con su casilla (X si está marcado).
 const drawObservaciones = (doc, datos, y) => {
   tituloSeccion(doc, "2.- Observaciones", y);
   let yPos = y + 3;
@@ -356,6 +395,9 @@ const drawObservaciones = (doc, datos, y) => {
     doc.text(lineas, X + ETIQUETA_W + 2, yPos + 4.2);
     yPos += alto + FILA_GAP;
   });
+
+  // Destino (Tipo de destino y Observaciones del destino), debajo de "Otros"
+  yPos = drawFilaDestino(doc, datos, yPos) + FILA_GAP;
 
   // Hallazgos: 3 por fila, etiqueta a la izquierda y casilla a su derecha (alineadas entre filas)
   yPos += 3;

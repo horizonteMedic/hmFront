@@ -17,6 +17,7 @@ import {
     armarAntecedentesResumen,
     datosTriajeResumen,
     horaDeTicket,
+    listarCie10Resumen,
     obtenerTriajeDeTicket,
 } from "../../../../../utils/resumenAsistencialUtils";
 import { useAuthStore } from "../../../../../../store/auth";
@@ -45,9 +46,7 @@ const rutaJasperResumen =
 const unwrap = (res) => (res && typeof res === "object" && "resultado" in res ? res.resultado : res);
 
 const pacienteDe = (data) => data?.paciente ?? null;
-// Una historia precargada (copiada de otro ticket por el backend) todavía no es de este ticket: no cuenta como registro.
-const tieneHistoria = (data) =>
-    data.precargado !== true && data.id !== null && data.id !== undefined && data.id !== "";
+const tieneHistoria = (data) => data.id !== null && data.id !== undefined && data.id !== "";
 
 const boolToSiNo = (value) => (value === true ? "SI" : value === false ? "NO" : undefined);
 const siNoToBool = (value) => (value === "SI" ? true : value === "NO" ? false : null);
@@ -298,9 +297,6 @@ export const VerifyTR = async (numeroTicket, token, set, today, listaEmpleados) 
         return;
     }
 
-    // Ticket sin Historia propia: el backend la devuelve precargada con la última del paciente (precargado = true).
-    // Se trata como registro NUEVO de este ticket (tieneHistoria la descarta): sin id ni auditoría de la de origen.
-    const precargado = data.precargado === true;
     const tieneRegistro = tieneHistoria(data);
 
     set((prev) => ({
@@ -326,14 +322,6 @@ export const VerifyTR = async (numeroTicket, token, set, today, listaEmpleados) 
         fechaRegistro: data.fechaRegistro ?? "",
         usuarioActualizacion: data.usuarioActualizacion ?? "",
         fechaActualizacion: data.fechaActualizacion ?? "",
-        numeroTicketOrigen: precargado ? data.numeroTicketOrigen ?? "" : "",
-        ...(precargado && {
-            id: null,
-            userRegistro: "",
-            fechaRegistro: "",
-            usuarioActualizacion: "",
-            fechaActualizacion: "",
-        }),
     }));
 
     if (tieneRegistro) {
@@ -346,8 +334,7 @@ export const VerifyTR = async (numeroTicket, token, set, today, listaEmpleados) 
     const errorEdad = mensajeEdadFueraDeRango(paciente.edad, RANGO_EDAD_HC.adultoMayor);
     if (errorEdad) {
         await Swal.fire("Paciente fuera del rango de edad", errorEdad, "warning");
-    } else if (!precargado) {
-        // Si el backend ya la precargó, no se ofrece además elegir una historia previa (el formulario lo avisa).
+    } else {
         await OpenModalHistorialPrevio(numeroTicket, token, set, today, listaEmpleados);
     }
 };
@@ -364,13 +351,16 @@ const OpenModalHistorialPrevio = async (numeroTicket, token, set, today, listaEm
     const inputOptions = lista.reduce((acc, item, index) => {
         const key = String(item.id ?? index);
         const fechaLabel = formatearFechaCorta(item.fechaApertura ?? "") || item.fechaApertura || "Sin fecha";
-        acc[key] = item.numeroTicket ? `${fechaLabel} - Ticket N° ${formatearTicketAsistencial(item.numeroTicket)}` : fechaLabel;
+        acc[key] = item.numeroTicket ? `${fechaLabel} · Ticket N° ${formatearTicketAsistencial(item.numeroTicket)}` : fechaLabel;
         return acc;
     }, {});
 
     const resultadoModal = await Swal.fire({
         // Enter sin elegir ningún registro cancela (no «usa» nada).
         ...enterCancelaSinSeleccion(),
+        // Opciones en lista vertical (ver .swal-lista-radio en index.css): en fila se salían del popup.
+        customClass: { popup: "swal-lista-radio" },
+        width: 440,
         title: "Historia Clínica previa del paciente",
         html: `<p style="margin:0 0 4px;color:#64748b;font-size:12px;">Selecciona un registro anterior para completar el formulario actual.</p>`,
         input: "radio",
@@ -744,9 +734,9 @@ const construirDatosResumen = (data, triaje, numeroTicket) => {
         anamnesis: historia.anamnesis ?? "",
         examenFisico: historia.examenFisico,
         examenesAuxiliares: historia.examenesAuxiliares,
-        // Diagnóstico y Tratamiento ya no se llenan en el formulario: se imprimen solo si el registro los trae.
-        diagnostico: data.diagnostico ?? "",
-        tratamiento: data.tratamiento ?? "",
+        // Diagnósticos: los CIE10 de la Historia, uno por renglón. Un registro antiguo sin CIE10 imprime su diagnóstico
+        // en texto libre (el formulario ya no lo pide). El Tratamiento ya no va en la hoja.
+        diagnostico: listarCie10Resumen(historia.diagnosticoCie10) || data.diagnostico || "",
         cita: historia.seguimientoYControl || formatearFechaCorta(triaje?.fechaCita ?? ""),
         tipoDiagnostico: historia.tipoDiagnostico ?? "",
         areaTrabajo: ticket.area ?? "",
