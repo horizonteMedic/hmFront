@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faFilePdf, faFileImage, faDownload, faEnvelope, faPlus, faFileCsv, faRotate, faEye, faXmark, faFile, faFileExcel, faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUp, faClock, faHourglassHalf, faTriangleExclamation, faCircleCheck, faPaperPlane, faFilePdf, faFileImage, faDownload, faPlus, faFileCsv, faRotate, faXmark, faFile, faFileExcel, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { GetHistoryUser } from '../model/getHistoryUser';
 import { GetlistArchivos } from '../model/getlistArchivos';
 import ModalUpload from '../ModalsDeSubida/ModalUpload';
@@ -36,8 +36,12 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
   const [selectorSubida, setSelectorSubida] = useState(null);
   // Mientras se consulta la lista de archivos se muestra un skeleton en la columna Archivos
   const [cargandoArchivos, setCargandoArchivos] = useState(true);
-  // Alto mínimo de la celda de archivos, medido en filas de archivo
-  const FILAS_MINIMAS = 1;
+  // Cuántos archivos se muestran por examen antes de "Ver más"
+  const ARCHIVOS_VISIBLES = 3;
+  // Historias clínicas cuya lista de archivos está desplegada completa
+  const [expandidos, setExpandidos] = useState({});
+  const toggleExpandido = (historiaClinica) =>
+    setExpandidos(prev => ({ ...prev, [historiaClinica]: !prev[historiaClinica] }));
 
   const [correosPendientesYEnviados, setCorreosPendientesYEnviados] = useState([])
 
@@ -322,8 +326,13 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
   const puedeAutorizarCorreo = !remoto && Acces("Reportes", "Autorizar Envio Correo");
   const totalColumnas = 10 + [puedeSubir, puedeDescargar, puedeGestionarCorreo, puedeAutorizarCorreo].filter(Boolean).length;
 
-  const th = "border px-2 py-2 text-center font-semibold whitespace-nowrap";
-  const td = "border px-2 py-1.5 align-top";
+  // Las cabeceras pueden partirse en dos líneas para que la tabla entre sin scroll horizontal en pantallas HD.
+  const th = "border px-1.5 py-1.5 text-center font-semibold leading-tight";
+  const td = "border px-1.5 py-1.5 align-top";
+  // Botones de las columnas de correo: del tamaño de su contenido.
+  const BOTON_CORREO = "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 font-semibold transition active:scale-95";
+  const BOTON_CORREO_SUAVE = `${BOTON_CORREO} border border-blue-600 bg-blue-600 text-white hover:bg-blue-700`;
+  const BOTON_CORREO_ENVIAR = `${BOTON_CORREO} border border-green-700 bg-green-700 text-white hover:bg-green-800`;
 
   const resumenCorreos = (dataItem) => {
     const correos = correosPendientesYEnviados?.find(item => item.orden === dataItem.orden);
@@ -336,23 +345,106 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
     };
   };
 
-  const ContadoresCorreo = ({ dataItem, correos, pendientes, enviados, conError, enProgreso }) => (
-    <div className="space-y-1 text-left">
-      <p
-        className={pendientes > 0 ? 'cursor-pointer font-semibold text-blue-700 hover:underline' : ''}
-        onClick={() => { if (pendientes > 0) openModalEditCorreo(dataItem.orden, dataItem.historiaClinica) }}
-      >
-        Pendientes: {pendientes}
-      </p>
-      <p>En cola: {enProgreso} {enProgreso > 0 && <FontAwesomeIcon icon={faEye} className="ml-1 cursor-pointer text-blue-600" title="Ver en cola" onClick={() => openViewCorreos('Correos En Cola', correos.enProgreso)} />}</p>
-      <p className={conError > 0 ? 'text-red-600' : ''}>Error al enviar: {conError} {conError > 0 && <FontAwesomeIcon icon={faEye} className="ml-1 cursor-pointer text-blue-600" title="Ver errores" onClick={() => openViewCorreos('Correos con Error', correos.conError)} />}</p>
-      <p className={enviados > 0 ? 'text-green-700' : ''}>Enviados: {enviados} {enviados > 0 && <FontAwesomeIcon icon={faEye} className="ml-1 cursor-pointer text-blue-600" title="Ver enviados" onClick={() => openViewCorreos('Correos Enviados', correos.enviados)} />}</p>
-    </div>
-  );
+  // Contadores de correo compactos: ícono + número en una cuadrícula 2x2. El nombre completo
+  // aparece al pasar el mouse y, si hay correos, al hacer clic se abre su detalle.
+  const ContadoresCorreo = ({ dataItem, correos, pendientes, enviados, conError, enProgreso }) => {
+    const items = [
+      { label: 'Pendientes', valor: pendientes, icono: faClock, color: 'text-amber-700 bg-amber-50 border-amber-200', accion: 'editar', onClick: () => openModalEditCorreo(dataItem.orden, dataItem.historiaClinica) },
+      { label: 'En cola', valor: enProgreso, icono: faHourglassHalf, color: 'text-blue-700 bg-blue-50 border-blue-200', accion: 'ver', onClick: () => openViewCorreos('Correos En Cola', correos.enProgreso) },
+      { label: 'Error al enviar', valor: conError, icono: faTriangleExclamation, color: 'text-red-700 bg-red-50 border-red-200', accion: 'ver', onClick: () => openViewCorreos('Correos con Error', correos.conError) },
+      { label: 'Enviados', valor: enviados, icono: faCircleCheck, color: 'text-green-700 bg-green-50 border-green-200', accion: 'ver', onClick: () => openViewCorreos('Correos Enviados', correos.enviados) },
+    ];
+    return (
+      <div className="grid grid-cols-2 gap-1">
+        {items.map(({ label, valor, icono, color, accion, onClick }) => (
+          <button
+            key={label}
+            type="button"
+            disabled={valor === 0}
+            onClick={onClick}
+            title={`${label}: ${valor}${valor > 0 ? (accion === 'editar' ? ' · clic para editar' : ' · clic para ver') : ''}`}
+            aria-label={`${label}: ${valor}`}
+            className={`flex items-center justify-center gap-1 rounded border px-1.5 py-0.5 font-semibold tabular-nums transition ${valor > 0 ? `${color} hover:brightness-95` : 'cursor-default border-gray-200 bg-gray-50 text-gray-400'}`}
+          >
+            <FontAwesomeIcon icon={icono} />
+            {valor}
+          </button>
+        ))}
+      </div>
+    );
+  };
+
+  const chipBase = 'flex w-full items-center gap-1.5 rounded-md border px-1.5 py-1';
+
+  // Celda de archivos de un examen: hasta ARCHIVOS_VISIBLES archivos (solo nomenclatura; el nombre
+  // completo aparece al pasar el mouse) y el botón Ver más / Ver menos.
+  const renderArchivos = (dataItem) => {
+    const hc = dataItem.historiaClinica;
+    const archivos = (Array.isArray(read[hc]) ? read[hc] : []).filter(tipoDeArchivo);
+    const expandido = !!expandidos[hc];
+    const visibles = expandido ? archivos : archivos.slice(0, ARCHIVOS_VISIBLES);
+    const ocultos = archivos.length - ARCHIVOS_VISIBLES;
+
+    if (cargandoArchivos || cargandoTipos) {
+      return (
+        <div aria-hidden className={`${chipBase} animate-pulse border-gray-200 bg-gray-50`}>
+          <span className="h-[1.2em] w-[1em] shrink-0 rounded bg-gray-300" />
+          <span className="h-[0.8em] w-10 shrink-0 rounded bg-gray-300" />
+          <span className="w-0 overflow-hidden">&nbsp;</span>
+        </div>
+      );
+    }
+    if (archivos.length === 0) {
+      return <div className="flex items-center whitespace-nowrap px-2 py-[calc(0.25rem+1px)] text-gray-400">Sin archivos</div>;
+    }
+    return (
+      <div className="flex flex-col gap-1.5">
+        {visibles.map((readItem, readIndex) => {
+          const info = infoArchivo(readItem);
+          const borrando = !!eliminando[readItem.id];
+          const etiqueta = info.nomenclatura || info.tipoNombre || 'Archivo';
+          return (
+            <button
+              key={readItem.id ?? readIndex}
+              type="button"
+              disabled={openview || borrando}
+              aria-busy={borrando}
+              aria-label={info.nombreArchivo || etiqueta}
+              {...(puedeEliminar ? { onContextMenu: (e) => { e.preventDefault(); if (!borrando) DeleteBase64(readItem.id, readItem.nombreArchivo); } } : {})}
+              onClick={() => GetBase64(hc, readItem)}
+              title={borrando ? `Eliminando ${info.nombreArchivo}…` : (info.nombreArchivo || etiqueta)}
+              className={`${chipBase} text-left transition hover:brightness-95 disabled:cursor-wait ${borrando ? '' : 'disabled:opacity-50'}`}
+              style={borrando ? {
+                backgroundColor: '#fef2f2',
+                borderColor: '#fca5a5',
+              } : {
+                backgroundColor: `color-mix(in srgb, ${info.color} 12%, white)`,
+                borderColor: `color-mix(in srgb, ${info.color} 35%, white)`,
+              }}
+            >
+              {borrando
+                ? <FontAwesomeIcon icon={faSpinner} spin className="shrink-0 text-[1.2em] text-red-500" />
+                : <FontAwesomeIcon icon={info.icono} className="shrink-0 text-[1.2em]" style={{ color: info.color }} />}
+              <span className={`text-left font-bold leading-tight ${borrando ? 'text-red-700/60' : 'text-gray-800'}`}>{etiqueta}</span>
+            </button>
+          );
+        })}
+        {ocultos > 0 && (
+          <button
+            type="button"
+            onClick={() => toggleExpandido(hc)}
+            className="whitespace-nowrap rounded-md px-2 py-0.5 text-center font-semibold text-blue-600 hover:bg-blue-100 hover:underline"
+          >
+            {expandido ? 'Ver menos' : `Ver más (+${ocultos})`}
+          </button>
+        )}
+      </div>
+    );
+  };
 
   return (
-    <div className={`fixed inset-0 z-50 flex items-center justify-center bg-gray-800/50 p-2 sm:p-4 text-gray-800 ${TEXTO_ADAPTATIVO}`}>
-      <div className="flex max-h-[95vh] w-full max-w-[96%] flex-col overflow-hidden rounded-lg bg-white shadow-xl">
+    <div className={`fixed inset-0 z-50 flex items-center justify-center bg-gray-800/50 p-2 text-gray-800 ${TEXTO_ADAPTATIVO}`}>
+      <div className="flex max-h-[95vh] w-full max-w-[1800px] flex-col overflow-hidden rounded-lg bg-white shadow-xl">
         {/* Encabezado */}
         <div className="flex items-center justify-between bg-primario px-4 py-2.5 text-white">
           <h2 className="text-[1.05em] font-semibold">Historial Paciente</h2>
@@ -388,12 +480,12 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
         </div>
 
         {/* Tabla de historias */}
-        <div className="flex-1 overflow-auto px-4 py-3">
+        <div className="flex-1 overflow-auto px-2 py-2">
           <div className="overflow-x-auto rounded-lg border border-gray-300">
             <table className="w-full table-auto border-collapse">
               <thead className="sticky top-0 z-10 bg-primario text-white">
                 <tr>
-                  {puedeSubir && <th className={th}>Subir</th>}
+                  {puedeSubir && <th className={`${th} w-px`}>Subir</th>}
                   <th className={th}>Orden</th>
                   <th className={th}>Empresa</th>
                   <th className={th}>Contrata</th>
@@ -407,11 +499,11 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
                   {puedeDescargar && (
                     <th className={th}>
                       Archivos
-                      {puedeEliminar && <InfoTooltip texto="Para eliminar un archivo, haga clic derecho sobre él." />}
+                      {puedeEliminar && <InfoTooltip texto="Para eliminar un archivo, haga clic derecho sobre él. Pase el mouse para ver su nombre." />}
                     </th>
                   )}
-                  {puedeGestionarCorreo && <th className={th}>Gestionar correo</th>}
-                  {puedeAutorizarCorreo && <th className={th}>Enviar correo</th>}
+                  {puedeGestionarCorreo && <th className={th}>Correos<InfoTooltip texto="Pendientes, en cola, con error y enviados. Pase el mouse sobre cada contador para ver su nombre." /></th>}
+                  {puedeAutorizarCorreo && <th className={th}>Envío</th>}
                 </tr>
               </thead>
               <tbody>
@@ -425,14 +517,16 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
                     return (
                       <tr key={dataIndex} className="odd:bg-white even:bg-gray-50 hover:bg-blue-50">
                         {puedeSubir && (
-                          <td className={`${td} text-center`}>
+                          <td className={`${td} w-px text-center`}>
                             <button
                               type="button"
                               disabled={listarchivos.length === 0}
                               onClick={() => setSelectorSubida(dataItem)}
-                              className={`${BOTON_BASE} whitespace-nowrap bg-[#fc6b03] px-3 py-1 text-white hover:bg-[#e05f02]`}
+                              title="Subir archivo"
+                              aria-label="Subir archivo"
+                              className={`${BOTON_BASE} h-8 w-8 justify-center bg-[#fc6b03] !p-0 text-white hover:bg-[#e05f02]`}
                             >
-                              <FontAwesomeIcon icon={faArrowUp} /> Subir archivo
+                              <FontAwesomeIcon icon={faArrowUp} />
                             </button>
                           </td>
                         )}
@@ -445,100 +539,26 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
                         <td className={td}>{dataItem.cargo}</td>
                         <td className={td}>{dataItem.area}</td>
                         <td className={`${td} text-center`}>{dataItem.grupoSanguineo}</td>
-                        <td className={td}>{dataItem.historiaClinica}</td>
-
+                        <td className={`${td} whitespace-nowrap`}>{dataItem.historiaClinica}</td>
                         {puedeDescargar && (
-                          <td className={`${td} min-w-[220px]`}>
-                            <div className="flex flex-col gap-1.5">
-                              {(() => {
-                                const archivos = (Array.isArray(read[dataItem.historiaClinica]) ? read[dataItem.historiaClinica] : []).filter(tipoDeArchivo);
-                                const visibles = archivos;
-                                // Fila con la misma altura que un archivo (borde + padding + una línea de texto).
-                                // Se usa para el skeleton y para rellenar hasta FILAS_MINIMAS, así la fila de la
-                                // tabla no cambia de alto entre "cargando", "sin archivos" y pocos archivos.
-                                const filaBase = (key, clases, contenido = null) => (
-                                  <div key={key} aria-hidden={!contenido} className={`flex items-center gap-1.5 rounded-md border px-2 py-1 ${clases}`}>
-                                    {contenido ?? <span>&nbsp;</span>}
-                                  </div>
-                                );
-                                const relleno = (usadas) =>
-                                  Array.from({ length: Math.max(0, FILAS_MINIMAS - usadas) }).map((_, i) =>
-                                    filaBase(`relleno-${i}`, 'invisible')
-                                  );
-                                if (cargandoArchivos || cargandoTipos) {
-                                  return Array.from({ length: FILAS_MINIMAS }).map((_, i) =>
-                                    filaBase(i, 'animate-pulse border-gray-200 bg-gray-50', (
-                                      <>
-                                        <span className="h-[1.2em] w-[1em] shrink-0 rounded bg-gray-300" />
-                                        <span className="h-[0.8em] w-10 shrink-0 rounded bg-gray-300" />
-                                        <span className="h-[0.8em] flex-1 rounded bg-gray-200" style={{ maxWidth: `${[140, 110, 170][i % 3]}px` }} />
-                                        <span className="w-0 overflow-hidden">&nbsp;</span>
-                                      </>
-                                    ))
-                                  );
-                                }
-                                if (archivos.length === 0) {
-                                  return (
-                                    <>
-                                      {/* Sin borde: el padding compensa el 1px del borde para conservar el mismo alto que una fila de archivo */}
-                                      <div className="flex items-center px-2 py-[calc(0.25rem+1px)] text-gray-400">Sin archivos</div>
-                                      {relleno(1)}
-                                    </>
-                                  );
-                                }
-                                return (
-                                  <>
-                              {visibles.map((readItem, readIndex) => {
-                                const info = infoArchivo(readItem);
-                                const borrando = !!eliminando[readItem.id];
-                                return (
-                                  <button
-                                    key={readItem.id ?? readIndex}
-                                    type="button"
-                                    disabled={openview || borrando}
-                                    aria-busy={borrando}
-                                    {...(puedeEliminar ? { onContextMenu: (e) => { e.preventDefault(); if (!borrando) DeleteBase64(readItem.id, readItem.nombreArchivo); } } : {})}
-                                    onClick={() => GetBase64(dataItem.historiaClinica, readItem)}
-                                    title={borrando ? `Eliminando ${info.nombreArchivo}…` : info.nombreArchivo}
-                                    className={`flex w-full items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-left transition hover:brightness-95 disabled:cursor-wait ${borrando ? '' : 'disabled:opacity-50'}`}
-                                    style={borrando ? {
-                                      backgroundColor: '#fef2f2',
-                                      borderColor: '#fca5a5',
-                                    } : {
-                                      backgroundColor: `color-mix(in srgb, ${info.color} 12%, white)`,
-                                      borderColor: `color-mix(in srgb, ${info.color} 35%, white)`,
-                                    }}
-                                  >
-                                    {/* Una sola línea: ícono, nomenclatura y nombre del archivo subido */}
-                                    {borrando
-                                      ? <FontAwesomeIcon icon={faSpinner} spin className="shrink-0 text-[1.2em] text-red-500" />
-                                      : <FontAwesomeIcon icon={info.icono} className="shrink-0 text-[1.2em]" style={{ color: info.color }} />}
-                                    {info.nomenclatura && <span className={`shrink-0 font-bold ${borrando ? 'text-red-700/60' : 'text-gray-800'}`}>{info.nomenclatura}</span>}
-                                    {borrando ? (
-                                      <span className="min-w-0 max-w-[280px] truncate font-semibold text-red-600">Eliminando…</span>
-                                    ) : info.nombreArchivo && (
-                                      <span className="min-w-0 max-w-[280px] truncate text-gray-500">{info.nombreArchivo}</span>
-                                    )}
-                                  </button>
-                                );
-                              })}
-                                    {relleno(visibles.length)}
-                                  </>
-                                );
-                              })()}
-                            </div>
+                          <td className={`${td} min-w-[120px] max-w-[160px]`}>
+                            {renderArchivos(dataItem)}
                           </td>
                         )}
                         {puedeGestionarCorreo && (
                           <td className={td}>
                             <ContadoresCorreo dataItem={dataItem} {...resumen} />
                             {resumen.enProgreso === 0 && (
-                              <button
-                                onClick={() => openModalCorreo(dataItem.orden, dataItem.historiaClinica)}
-                                className={`${BOTON_BASE} mt-2 bg-blue-600 px-3 py-1 text-white hover:bg-blue-700`}
-                              >
-                                <FontAwesomeIcon icon={faPlus} /><FontAwesomeIcon icon={faEnvelope} /> Agregar
-                              </button>
+                              <div className="mt-1.5 flex justify-center">
+                                <button
+                                  type="button"
+                                  onClick={() => openModalCorreo(dataItem.orden, dataItem.historiaClinica)}
+                                  title="Agregar un correo de destino para este examen"
+                                  className={BOTON_CORREO_SUAVE}
+                                >
+                                  <FontAwesomeIcon icon={faPlus} className="text-[0.85em]" /> Correo
+                                </button>
+                              </div>
                             )}
                           </td>
                         )}
@@ -546,12 +566,16 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
                           <td className={td}>
                             <ContadoresCorreo dataItem={dataItem} {...resumen} />
                             {resumen.pendientes !== 0 && (
-                              <button
-                                onClick={() => enviarAutorizacionCorreo(dataItem.historiaClinica)}
-                                className={`${BOTON_BASE} mt-2 whitespace-nowrap bg-green-700 px-3 py-1 text-white hover:bg-green-800`}
-                              >
-                                <FontAwesomeIcon icon={faEnvelope} /> Enviar correo
-                              </button>
+                              <div className="mt-1.5 flex justify-center">
+                                <button
+                                  type="button"
+                                  onClick={() => enviarAutorizacionCorreo(dataItem.historiaClinica)}
+                                  title={`Enviar ${resumen.pendientes} correo${resumen.pendientes === 1 ? '' : 's'} pendiente${resumen.pendientes === 1 ? '' : 's'}`}
+                                  className={BOTON_CORREO_ENVIAR}
+                                >
+                                  <FontAwesomeIcon icon={faPaperPlane} className="text-[0.85em]" /> Enviar ({resumen.pendientes})
+                                </button>
+                              </div>
                             )}
                           </td>
                         )}

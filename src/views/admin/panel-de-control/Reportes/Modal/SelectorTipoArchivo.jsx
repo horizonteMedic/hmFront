@@ -84,12 +84,14 @@ const SelectorTipoArchivo = ({ tipos = [], subidos = [], orden, historiaClinica,
             <p className="py-8 text-center text-gray-500">No hay tipos de archivo que coincidan con “{busqueda}”.</p>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {filtrados.map((tipo) => {
+              {filtrados.map((tipo, i) => {
                 const color = tipo.codigo || '#64748b';
                 const subido = yaSubido(tipo);
                 return (
                   <button
-                    key={tipo.id}
+                    // La clave incluye nomenclatura e índice: si dos tipos llegan con el mismo id, React no debe confundirlos.
+                    key={`${tipo.id}-${tipo.nomenclatura}-${i}`}
+                    title={`${tipo.nombre}${tipo.nomenclatura ? ` (${tipo.nomenclatura})` : ''}`}
                     type="button"
                     onClick={() => onSelect(tipo)}
                     className="flex items-center gap-2.5 rounded-md border px-3 py-2 text-left transition hover:shadow-md hover:brightness-95"
@@ -105,7 +107,7 @@ const SelectorTipoArchivo = ({ tipos = [], subidos = [], orden, historiaClinica,
                       <FontAwesomeIcon icon={faArrowUp} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-gray-800">{tipo.nombre}</span>
+                      <span className="line-clamp-2 font-semibold leading-tight text-gray-800">{tipo.nombre}</span>
                       <span className="flex items-center gap-1.5 text-[0.85em] text-gray-500">
                         {tipo.nomenclatura && <span className="font-bold">{tipo.nomenclatura}</span>}
                         {tipo.extension && <span className="uppercase">.{tipo.extension}</span>}

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTimes, faCloudUploadAlt, faCheckCircle, faTimesCircle } from '@fortawesome/free-solid-svg-icons';
+import { faTimes, faCloudUploadAlt, faCheckCircle, faTimesCircle, faRotate, faFileExcel } from '@fortawesome/free-solid-svg-icons';
 import NewArchivo from '../model/NewArchivo';
 import Swal from 'sweetalert2';
 
@@ -26,6 +26,13 @@ const ModalUpload = ({ closeModal, combinedParam, dni, user, token, reloadread, 
   const [uploadError, setUploadError] = useState(false);
 
   const [fileName, setFileName] = useState('')
+
+  // Vista previa local del archivo elegido (antes de subirlo): URL temporal del navegador y cómo mostrarlo.
+  const [vistaPrevia, setVistaPrevia] = useState(null);
+  useEffect(() => () => { if (vistaPrevia?.url) URL.revokeObjectURL(vistaPrevia.url); }, [vistaPrevia]);
+
+  const formatearTamano = (bytes) =>
+    bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
   function AleertSucces() {
     Swal.fire({
@@ -150,6 +157,11 @@ const ModalUpload = ({ closeModal, combinedParam, dni, user, token, reloadread, 
       };
       reader.readAsDataURL(file);
 
+      const tipoVista = fileExtension === 'pdf' ? 'pdf' : ['jpg', 'jpeg', 'png'].includes(fileExtension) ? 'imagen' : 'otro';
+      setVistaPrevia({ url: URL.createObjectURL(file), tipo: tipoVista, nombre: file.name, tamano: file.size });
+      // Permite volver a elegir el mismo archivo después de cambiarlo.
+      event.target.value = '';
+
     }
   };
 
@@ -194,25 +206,60 @@ const ModalUpload = ({ closeModal, combinedParam, dni, user, token, reloadread, 
 
   return (
     <div className="fixed top-0 left-0 w-full h-full flex justify-center items-center bg-gray-800 bg-opacity-50 z-50">
-      <div className="bg-white rounded-lg overflow-hidden shadow-xl w-[40%] relative">
+      <div className={`bg-white rounded-lg overflow-hidden shadow-xl relative ${vistaPrevia ? "w-[95%] max-w-[900px]" : "w-[95%] max-w-[600px]"}`}>
         <div className="flex justify-between items-center px-4 py-2 bg-gray-200">
-          <h2 className=" "> <strong>SUBIR ARCHIVO:</strong> {datosarch.nombre}</h2>
+          <h2 className=" "> <strong>SUBIR ARCHIVO:</strong> {datosarch.nombre}{datosarch.nomenclatura && <strong> ({datosarch.nomenclatura})</strong>}</h2>
           <button onClick={closeCAMUModal} className="text-black">
             <FontAwesomeIcon icon={faTimes} />
           </button>
         </div>
-        <div className="mx-auto my-8 w-[90%] h-[200px] border-dashed border-4 border-gray-400 flex justify-center items-center cursor-pointer" onClick={handleFileInputClick}>
-          {filePreview ? (
-            <img src={filePreview} alt="Vista previa del archivo" className="max-w-full max-h-full" />
-          ) : (
+        {vistaPrevia ? (
+          <div className="mx-auto my-4 w-[94%]">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-sm text-gray-600" title={vistaPrevia.nombre}>
+                <strong>{fileName || vistaPrevia.nombre}</strong> · {formatearTamano(vistaPrevia.tamano)}
+              </p>
+              <button
+                type="button"
+                onClick={handleFileInputClick}
+                disabled={uploading}
+                className="shrink-0 rounded border border-gray-300 px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+              >
+                <FontAwesomeIcon icon={faRotate} /> Cambiar archivo
+              </button>
+            </div>
+            <div className="flex h-[60vh] items-center justify-center overflow-hidden rounded border border-gray-300 bg-gray-100">
+              {vistaPrevia.tipo === 'pdf' && (
+                <iframe src={vistaPrevia.url} title="Vista previa del PDF" className="h-full w-full" />
+              )}
+              {vistaPrevia.tipo === 'imagen' && (
+                <img src={vistaPrevia.url} alt={vistaPrevia.nombre} className="max-h-full max-w-full object-contain" />
+              )}
+              {vistaPrevia.tipo === 'otro' && (
+                <div className="text-center text-gray-600">
+                  <FontAwesomeIcon icon={faFileExcel} className="text-[3em] text-green-600" />
+                  <p className="mt-2 font-semibold">Este tipo de archivo no tiene vista previa</p>
+                  <p className="text-sm">Revise el nombre y el tamaño antes de subirlo.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="mx-auto my-8 w-[90%] h-[200px] border-dashed border-4 border-gray-400 flex justify-center items-center cursor-pointer" onClick={handleFileInputClick}>
             <div className="text-center">
               <h2 style={{ fontSize: '24px', fontWeight: 'bold' }}>{datosarch.nombre}.{datosarch.extension}</h2>
+              {datosarch.nomenclatura && <p className="font-semibold text-gray-600">Nomenclatura: {datosarch.nomenclatura}</p>}
               <span>Haga clic aquí para seleccionar un archivo</span>
             </div>
-          )}
-
-          <input type="file" id="fileInput" className="hidden" onChange={handleFileInputChange} />
-        </div>
+          </div>
+        )}
+        <input
+          type="file"
+          id="fileInput"
+          className="hidden"
+          accept={datosarch.extension === 'pdf' ? '.pdf,application/pdf' : '.jpg,.jpeg,.png,.xlsx'}
+          onChange={handleFileInputChange}
+        />
         {uploading && (
           <div className="flex items-center justify-center py-2">
             <p className="text-blue-500 mr-2">Subiendo archivo...</p>
