@@ -25,6 +25,7 @@ import { patologiasAdicionales } from "../../AntecedentesPatologicos/catalogoPat
 import { ObtenerDescanso, formFromDescanso, formFromTicketInfo } from "../DescansoMedico/controllerDescansoMedico";
 import { ObtenerInformeAccidente, formFromInformeAccidente } from "../InformeAccidente/controllerInformeAccidente";
 import { ObtenerRecetas, formFromRecetas } from "../Receta/controllerReceta";
+import { aplicaPartesCuerpo, partesDesdeBackend } from "../PartesCuerpo/partesCuerpo";
 import {
     ConfirmarImpresionConComplementos,
     GuardarComplementos,
@@ -196,6 +197,7 @@ const formFromHistoriaPropia = (data, today) => ({
     examenesAuxiliares: data.examenesAuxiliares ?? "",
     seguimientoYControl: data.seguimientoYControl ?? "",
     diagnosticoCie10: data.diagnosticoCie10 ?? "",
+    partesCuerpoAfectadas: partesDesdeBackend(data.partesCuerpoAfectadas),
     destino: data.destino ?? "",
     observacionesDestino: data.observacionesDestino ?? "",
 });
@@ -401,6 +403,9 @@ const construirBody = (form) => ({
     examenesAuxiliares: form.examenesAuxiliares ?? "",
     seguimientoYControl: form.seguimientoYControl ?? "",
     diagnosticoCie10: form.diagnosticoCie10 ?? "",
+    // Lista completa siempre (el backend la reemplaza). Solo con tipo de diagnóstico ACCIDENTE DE TRABAJO (la sección
+    // solo se ve entonces); con otro tipo va vacía, para no mandar partes que no están a la vista.
+    partesCuerpoAfectadas: aplicaPartesCuerpo(form.tipoDiagnostico) ? form.partesCuerpoAfectadas ?? [] : [],
     destino: form.destino || null,
     observacionesDestino: form.observacionesDestino ?? "",
     doctorAsignado: form.nombre_medico ?? "",

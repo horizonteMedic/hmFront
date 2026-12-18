@@ -10,6 +10,8 @@ import AuditoriaRegistro from "../../../../../components/reusableComponents/Audi
 import AvisoError from "../../../../../components/reusableComponents/AvisoError";
 import CIE10List from "../../../../../components/reusableComponents/CIE10List";
 import RevertButton from "../../../../../components/reusableComponents/RevertButton";
+import PartesCuerpoAfectadas from "../PartesCuerpo/PartesCuerpoAfectadas";
+import { aplicaPartesCuerpo } from "../PartesCuerpo/partesCuerpo";
 import { SelectField } from "../../../../../components/reusableComponents/InputSelect";
 import BotonesForm from "../../../../../components/templates/BotonesForm";
 import { useSessionData } from "../../../../../hooks/useSessionData";
@@ -75,6 +77,7 @@ const CAMPOS_EDITABLES = [
   "examenesAuxiliares",
   "seguimientoYControl",
   "diagnosticoCie10",
+  "partesCuerpoAfectadas",
   "destino",
   "observacionesDestino",
   "user_medicoFirma",
@@ -197,6 +200,8 @@ export default function HistoriaClinicaMujerVaronAdulto() {
     seguimientoYControl: "",
     // Diagnósticos CIE10 elegidos con el buscador (texto "CIE 10: <código> - <descripción>", uno por línea).
     diagnosticoCie10: "",
+    // Partes del cuerpo afectadas, p. ej. ["MANO DERECHA"].
+    partesCuerpoAfectadas: [],
     // Destino del paciente al terminar la atención.
     destino: "",
     observacionesDestino: "",
@@ -273,6 +278,7 @@ export default function HistoriaClinicaMujerVaronAdulto() {
     isFieldEdited,
     revertField,
     revertFields,
+    valoresOriginales,
   } = useRegistroEditable(form, setForm, { tieneRegistro: form.tieneRegistro, camposEditables: CAMPOS_EDITABLES });
 
   // El médico se compone de 2 campos (id de firma + nombre): se detecta el cambio por
@@ -768,6 +774,26 @@ export default function HistoriaClinicaMujerVaronAdulto() {
           rows={3}
         />
       </SectionFieldset>
+
+      {/* Partes del cuerpo afectadas: solo con tipo de diagnóstico ACCIDENTE DE TRABAJO. */}
+      {aplicaPartesCuerpo(form.tipoDiagnostico) && (
+        <SectionFieldset
+          legend="Partes del cuerpo afectadas"
+          actions={
+            // La lista es un arreglo: se compara por contenido (isFieldEdited compara por referencia).
+            valoresOriginales &&
+            JSON.stringify(valoresOriginales.partesCuerpoAfectadas ?? []) !== JSON.stringify(form.partesCuerpoAfectadas ?? []) && (
+              <RevertButton onClick={() => revertField("partesCuerpoAfectadas")} title="Revertir partes del cuerpo" />
+            )
+          }
+        >
+          <PartesCuerpoAfectadas
+            value={form.partesCuerpoAfectadas}
+            onChange={(partes) => setForm((f) => ({ ...f, partesCuerpoAfectadas: partes }))}
+            disabled={camposDeshabilitados}
+          />
+        </SectionFieldset>
+      )}
 
       <SectionFieldset legend="CIE10">
         {CAMPOS_CIE10.some(isFieldEdited) && (
