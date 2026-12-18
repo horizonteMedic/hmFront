@@ -7,7 +7,7 @@ import { convertirGenero } from "../../../../../utils/helpers";
 import {
     enterCancelaSinSeleccion,
     esFechaFutura,
-    mensajeDiagnosticoTratamiento,
+    mensajeObligatoriosHC,
     mensajeEdadFueraDeRango,
     MENSAJE_FECHA_VACUNA_FUTURA,
     obtenerFirmaMedicoTicket,
@@ -17,6 +17,7 @@ import {
     armarAntecedentesResumen,
     datosTriajeResumen,
     horaDeTicket,
+    listarCie10Resumen,
     obtenerTriajeDeTicket,
 } from "../../../../../utils/resumenAsistencialUtils";
 import { useAuthStore } from "../../../../../../store/auth";
@@ -24,6 +25,7 @@ import { patologiasAdicionales } from "../../AntecedentesPatologicos/catalogoPat
 import { ObtenerDescanso, formFromDescanso, formFromTicketInfo } from "../DescansoMedico/controllerDescansoMedico";
 import { ObtenerInformeAccidente, formFromInformeAccidente } from "../InformeAccidente/controllerInformeAccidente";
 import { ObtenerRecetas, formFromRecetas } from "../Receta/controllerReceta";
+import { aplicaPartesCuerpo, partesDesdeBackend } from "../PartesCuerpo/partesCuerpo";
 import {
     ConfirmarImpresionConComplementos,
     GuardarComplementos,
@@ -193,10 +195,11 @@ const formFromHistoriaPropia = (data, today) => ({
     anamnesis: data.anamnesis ?? "",
     examenFisico: data.examenFisico ?? "",
     examenesAuxiliares: data.examenesAuxiliares ?? "",
-    diagnostico: data.diagnostico ?? "",
-    tratamiento: data.tratamiento ?? "",
     seguimientoYControl: data.seguimientoYControl ?? "",
     diagnosticoCie10: data.diagnosticoCie10 ?? "",
+    partesCuerpoAfectadas: partesDesdeBackend(data.partesCuerpoAfectadas),
+    destino: data.destino ?? "",
+    observacionesDestino: data.observacionesDestino ?? "",
 });
 
 // Campos de solo lectura que vienen de OTRO formulario (AntecedentesPatologicos): familiares y
@@ -212,9 +215,14 @@ const formFromInformativos = (data) => ({
     ...formFromAntecedentesInformativos(data.antecedentesInformativos),
 });
 
+// Motivo de atención: es del ticket, no de la Historia Clínica (el backend lo guarda en el ticket), así que no se copia
+// de un registro previo. Manda el del infoTicket; si no viniera, el de la historia.
+const motivoAtencionDe = (data) => data.infoTicket?.motivoAtencion ?? data.motivoAtencion ?? "";
+
 const formFromHistoria = (data, today) => ({
     ...formFromHistoriaPropia(data, today),
     ...formFromInformativos(data),
+    motivoAtencion: motivoAtencionDe(data),
 });
 
 // Busca la Historia Clínica por N° de Ticket: GET .../ticket/{numeroTicket}. Un solo llamado
@@ -305,13 +313,16 @@ const OpenModalHistorialPrevio = async (numeroTicket, token, set, today, listaEm
         const key = String(item.id ?? index);
         const fechaLabel = formatearFechaCorta(item.fechaApertura ?? "") || item.fechaApertura || "Sin fecha";
         const ticketLabel = item.numeroTicket;
-        acc[key] = ticketLabel ? `${fechaLabel} - Ticket N° ${formatearTicketAsistencial(ticketLabel)}` : fechaLabel;
+        acc[key] = ticketLabel ? `${fechaLabel} · Ticket N° ${formatearTicketAsistencial(ticketLabel)}` : fechaLabel;
         return acc;
     }, {});
 
     const resultadoModal = await Swal.fire({
         // Enter sin elegir ningún registro cancela (no «usa» nada).
         ...enterCancelaSinSeleccion(),
+        // Opciones en lista vertical (ver .swal-lista-radio en index.css): en fila se salían del popup.
+        customClass: { popup: "swal-lista-radio" },
+        width: 440,
         title: "Historia Clínica previa del paciente",
         html: `<p style="margin:0 0 4px;color:#64748b;font-size:12px;">Selecciona un registro anterior para completar el formulario actual.</p>`,
         input: "radio",
@@ -350,6 +361,7 @@ const construirBody = (form) => ({
     pacienteId: form.pacienteId ?? null,
     numeroTicket: form.n_hcl ? Number(form.n_hcl) : null,
     fechaApertura: form.fecha_apertura_hcl,
+    motivoAtencion: form.motivoAtencion || null,
     tipoDiagnostico: form.tipoDiagnostico || null,
     nombrePadre: form.nombre_padre ?? "",
     nombreMadre: form.nombre_madre ?? "",
@@ -389,10 +401,13 @@ const construirBody = (form) => ({
     anamnesis: form.anamnesis ?? "",
     examenFisico: form.examenFisico ?? "",
     examenesAuxiliares: form.examenesAuxiliares ?? "",
-    diagnostico: form.diagnostico ?? "",
-    tratamiento: form.tratamiento ?? "",
     seguimientoYControl: form.seguimientoYControl ?? "",
     diagnosticoCie10: form.diagnosticoCie10 ?? "",
+    // Lista completa siempre (el backend la reemplaza). Solo con tipo de diagnóstico ACCIDENTE DE TRABAJO (la sección
+    // solo se ve entonces); con otro tipo va vacía, para no mandar partes que no están a la vista.
+    partesCuerpoAfectadas: aplicaPartesCuerpo(form.tipoDiagnostico) ? form.partesCuerpoAfectadas ?? [] : [],
+    destino: form.destino || null,
+    observacionesDestino: form.observacionesDestino ?? "",
     doctorAsignado: form.nombre_medico ?? "",
 });
 
@@ -404,9 +419,9 @@ export const SubmitDataService = async (form, token, userlogued, limpiar, datosF
         return;
     }
 
-    // Diagnóstico y Tratamiento son obligatorios: se valida antes de guardar cualquier cosa (también los
+    // Campos obligatorios (Tipo de diagnóstico): se valida antes de guardar cualquier cosa (también los
     // complementos de La Arena, que se guardan primero).
-    const errorClinico = mensajeDiagnosticoTratamiento(form);
+    const errorClinico = mensajeObligatoriosHC(form);
     if (errorClinico) {
         await Swal.fire("Datos incompletos", errorClinico, "warning");
         return;
@@ -661,9 +676,14 @@ const construirDatosResumen = (data, triaje, numeroTicket) => {
         anamnesis: historia.anamnesis ?? "",
         examenFisico: historia.examenFisico ?? "",
         examenesAuxiliares: historia.examenesAuxiliares ?? "",
-        diagnostico: historia.diagnostico ?? "",
-        tratamiento: historia.tratamiento ?? "",
+        // Diagnósticos: los CIE10 de la Historia, uno por renglón. Un registro antiguo sin CIE10 imprime su diagnóstico
+        // en texto libre (el formulario ya no lo pide). El Tratamiento ya no va en la hoja.
+        diagnostico: listarCie10Resumen(historia.diagnosticoCie10) || data.diagnostico || "",
         cita: historia.seguimientoYControl || formatearFechaCorta(triaje?.fechaCita ?? ""),
+        tipoDiagnostico: historia.tipoDiagnostico ?? "",
+        areaTrabajo: ticket.area ?? "",
+        destino: historia.destino ?? "",
+        observacionesDestino: historia.observacionesDestino ?? "",
     };
 };
 

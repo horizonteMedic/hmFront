@@ -25,6 +25,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 import { textoDocumento } from '../../../../../../utils/documentoPaciente';
 import { coincideSerie, confirmarImportacionHematologia, ErrorArchivoExcel, escapar, leerExcelHematologia } from "./importarExcelHematologia";
+import ModalSubidaMasivaHematologia from "./ModalSubidaMasivaHematologia";
 
 const tabla = TABLA_LAB_CLINICO;
 
@@ -285,6 +286,7 @@ export default function HematologiaBioquimicaECO({ nOrdenInicial, onGuardado }) 
 
 
   const [visualerOpen, setVisualerOpen] = useState(null)
+  const [subidaMasivaAbierta, setSubidaMasivaAbierta] = useState(false)
 
   const {
     form,
@@ -651,6 +653,15 @@ export default function HematologiaBioquimicaECO({ nOrdenInicial, onGuardado }) 
                 >
                   Importar Excel
                 </button>
+                {!embebido && (
+                  <button
+                    type="button"
+                    className="bg-blue-600 text-white px-4 py-2 rounded-md"
+                    onClick={() => setSubidaMasivaAbierta(true)}
+                  >
+                    Subida masiva
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={camposDeshabilitados}
@@ -1162,6 +1173,15 @@ export default function HematologiaBioquimicaECO({ nOrdenInicial, onGuardado }) 
               fechaEdicion={auditoria.fechaActualizacion}
               usuarioRegistro={auditoria.usuarioRegistro}
               usuarioEdicion={auditoria.usuarioActualizacion}
+            />
+          )}
+
+          {!embebido && (
+            <ModalSubidaMasivaHematologia
+              isOpen={subidaMasivaAbierta}
+              onRequestClose={() => setSubidaMasivaAbierta(false)}
+              token={token}
+              usuario={userlogued}
             />
           )}
 

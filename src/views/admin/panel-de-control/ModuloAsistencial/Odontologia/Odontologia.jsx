@@ -31,11 +31,21 @@ import EmpleadoComboBox from "../../../../components/reusableComponents/Empleado
 import SectionFieldset from "../../../../components/reusableComponents/SectionFieldset";
 import SearchButton from "../../../../components/reusableComponents/SearchButton";
 import InputTextOneLine from "../../../../components/reusableComponents/InputTextOneLine";
+import { InputTextArea } from "../../../../components/reusableComponents/ResusableComponents";
+import { SelectField } from "../../../../components/reusableComponents/InputSelect";
+import {
+  TIPOS_DESTINO,
+  TIPOS_DIAGNOSTICO_ODONTOLOGIA,
+  mensajeDatosPrecargados,
+} from "../../../../utils/registroAsistencialUtils";
+import AvisoInfo from "../../../../components/reusableComponents/AvisoInfo";
 import AccionesRegistroHeader from "../../../../components/reusableComponents/AccionesRegistroHeader";
 import AuditoriaRegistro from "../../../../components/reusableComponents/AuditoriaRegistro";
 import BotonesForm from "../../../../components/templates/BotonesForm";
 import ComplementosDesplegables from "../Asistencial/ComplementosLaArena/ComplementosDesplegables";
 import { RECETA_ESTADO_INICIAL } from "../Asistencial/Receta/controllerReceta";
+import RecetaGuardada from "../Asistencial/Receta/RecetaGuardada";
+import { formatearTicketAsistencial } from "../../../../utils/ticketAsistencial";
 import { CAMPOS_DIENTES, CAMPOS_OBSERVACIONES } from "./camposOdontologia";
 import { CLAVES_HALLAZGOS, CONTADORES_INICIALES, HALLAZGOS_INICIALES } from "./estadosOdontograma";
 
@@ -49,6 +59,9 @@ const CAMPOS_EDITABLES = [
   ...CAMPOS_DIENTES,
   ...CAMPOS_OBSERVACIONES,
   "procedimiento",
+  "tipoDiagnostico",
+  "destino",
+  "observacionesDestino",
   ...CLAVES_HALLAZGOS,
   "user_medicoFirma",
   "nombre_medico",
@@ -69,6 +82,10 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
     numeroTicket: "",
     ticketImprimir: "",
     procedimiento: "",
+    tipoDiagnostico: "",
+    // Destino del paciente al terminar la atención.
+    destino: "",
+    observacionesDestino: "",
     fechaExam: today,
     nombres: "",
     sexo: "",
@@ -140,6 +157,10 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
 
     // Control de UI: false = mostrar Guardar (nuevo) / true = mostrar Editar (ya existe)
     tieneRegistro: false,
+    // Ticket del que el backend copió el odontograma (precargado), para el aviso.
+    numeroTicketOrigen: "",
+    // Recetas del ticket de origen (solo informativas, ver BuscarPorTicket).
+    recetasTicketOrigen: [],
 
     // Auditoría
     userRegistro: "",
@@ -356,6 +377,10 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
               />
             )}
 
+            {!form.tieneRegistro && (
+              <AvisoInfo mensaje={mensajeDatosPrecargados(form.numeroTicketOrigen)} />
+            )}
+
             {/*superior*/}
             <SectionFieldset legend="Información del Examen" className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 mb-6">
               <div className="flex gap-x-3 w-full">
@@ -438,6 +463,18 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
                 disabled
                 labelWidth="130px"
               />
+              <SelectField
+                label="Tipo de diagnóstico"
+                name="tipoDiagnostico"
+                value={form.tipoDiagnostico ?? ""}
+                onChange={handleChangeSimple}
+                options={TIPOS_DIAGNOSTICO_ODONTOLOGIA}
+                inline
+                disabled={camposDeshabilitados}
+                edited={isFieldEdited("tipoDiagnostico")}
+                onRevert={() => revertField("tipoDiagnostico")}
+                labelWidth="130px"
+              />
             </SectionFieldset>
 
             {/* Tabs (incrustado solo se muestra el odontograma) */}
@@ -480,6 +517,30 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
                   revertFields={revertFields}
                 />
                 <div className="mt-4 px-6">
+                  <SectionFieldset legend="Destino" className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                    <SelectField
+                      label="Tipo de destino"
+                      name="destino"
+                      value={form.destino ?? ""}
+                      onChange={handleChangeSimple}
+                      options={TIPOS_DESTINO}
+                      inline
+                      disabled={camposDeshabilitados}
+                      edited={isFieldEdited("destino")}
+                      onRevert={() => revertField("destino")}
+                      labelWidth="130px"
+                    />
+                    <InputTextArea
+                      label="Observaciones del destino"
+                      name="observacionesDestino"
+                      value={form.observacionesDestino}
+                      onChange={handleChange}
+                      disabled={camposDeshabilitados}
+                      edited={isFieldEdited("observacionesDestino")}
+                      onRevert={() => revertField("observacionesDestino")}
+                      rows={2}
+                    />
+                  </SectionFieldset>
                   <SectionFieldset legend="Asignación de Médico">
                     <EmpleadoComboBox
                       value={form.nombre_medico}
@@ -491,6 +552,29 @@ export default function Odontologia({ nOrdenInicial, onGuardado }) {
                       onRevert={revertMedico}
                     />
                   </SectionFieldset>
+
+                  {/* ===== RECETA DE LA ATENCIÓN ANTERIOR (solo informativa) =====
+                      Con el odontograma precargado de otro ticket se muestra lo que se le recetó entonces, para consultar.
+                      No se copia ni se vuelve a recetar: la receta de este ticket se genera aparte, en la sección Receta. */}
+                  {!form.tieneRegistro && form.recetasTicketOrigen?.length > 0 && (
+                    <SectionFieldset
+                      legend={`Receta del ticket #${formatearTicketAsistencial(form.numeroTicketOrigen)} (solo informativa)`}
+                      className="mt-3 space-y-3"
+                    >
+                      <p className="text-sm text-gray-600">
+                        Es la receta de la atención anterior: solo se muestra para consultar y no se vuelve a recetar. Si el
+                        paciente necesita medicamentos, genere una receta nueva para este ticket.
+                      </p>
+                      {form.recetasTicketOrigen.map((receta, i) => (
+                        <RecetaGuardada
+                          key={receta.id ?? i}
+                          receta={receta}
+                          numero={form.recetasTicketOrigen.length - i}
+                          informativa
+                        />
+                      ))}
+                    </SectionFieldset>
+                  )}
 
                   {/* ===== SECCIÓN: RECETA (La Arena) =====
                       Misma receta de las Historias Clínicas: aparece al pulsar «Generar Receta», se guarda con el Guardar

@@ -7,7 +7,7 @@ import dibujarCuadroTextoDinamico from "../../components/CuadroTextoDinamico.jsx
 import footerTR from "../../components/footerTR.jsx";
 
 // Resumen Asistencial: hoja "Historia Clínica" (Anamnesis, antecedentes, examen físico con signos
-// vitales, exámenes auxiliares, diagnósticos, tratamiento y cita) con la cabecera y los datos
+// vitales, exámenes auxiliares, diagnósticos CIE10 y cita) con la cabecera y los datos
 // personales estándar del módulo asistencial.
 //
 // Recibe el objeto plano que arma `construirDatosResumen` (controller del formulario) + los datos del
@@ -174,6 +174,14 @@ export default async function ResumenAsistencial(data = {}, docExistente = null)
     ],
     { x: X, y }
   );
+  y = FilaEtiquetaValorAsistencial(
+    doc,
+    [
+      { etiqueta: "Área de trabajo:", valor: data.areaTrabajo, ancho: ANCHO / 2 },
+      { etiqueta: "Tipo de diagnóstico:", valor: data.tipoDiagnostico, ancho: ANCHO / 2 },
+    ],
+    { x: X, y }
+  );
 
   // ===== Cuerpo de la hoja =====
   await seccion({ titulo: "Anamnesis", valor: data.anamnesis, minHeight: 24 });
@@ -187,7 +195,18 @@ export default async function ResumenAsistencial(data = {}, docExistente = null)
   });
   await seccion({ titulo: "Exámenes auxiliares", valor: data.examenesAuxiliares, minHeight: 16 });
   await seccion({ titulo: "Diagnósticos", valor: data.diagnostico, minHeight: 16 });
-  await seccion({ titulo: "Tratamiento", valor: data.tratamiento, minHeight: 26 });
+  await seccion({
+    titulo: "Destino",
+    valor: data.observacionesDestino,
+    minHeight: 10,
+    encabezado: (yInicio) =>
+      FilaEtiquetaValorAsistencial(
+        doc,
+        [{ etiqueta: "Tipo de destino:", valor: data.destino, ancho: ANCHO }],
+        { x: X, y: yInicio }
+      ),
+    altoEncabezado: ALTO_FILA,
+  });
   await seccion({ titulo: "Cita", valor: data.cita, minHeight: 8 });
 
   // ===== Pie =====

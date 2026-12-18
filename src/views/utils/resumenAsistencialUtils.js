@@ -83,3 +83,13 @@ export const armarAntecedentesResumen = ({ triaje, patologicos = [], historia = 
     .filter(Boolean)
     .join("\n");
 };
+
+// Sección "Diagnósticos" de la hoja: los CIE10 de la Historia Clínica (campo diagnosticoCie10, una línea
+// "CIE 10: código - descripción" por diagnóstico, como lo guarda CIE10List) listados uno por renglón y numerados.
+export const listarCie10Resumen = (diagnosticoCie10) =>
+  String(diagnosticoCie10 ?? "")
+    .split("\n")
+    .map((linea) => linea.replace(/^\s*CIE\s*10:\s*/i, "").trim())
+    .filter(Boolean)
+    .map((linea, i) => `${i + 1}. ${linea}`)
+    .join("\n");

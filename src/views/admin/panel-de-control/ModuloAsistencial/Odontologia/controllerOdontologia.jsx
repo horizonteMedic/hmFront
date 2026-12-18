@@ -190,8 +190,11 @@ const LBL_POR_DIENTE = [
 ];
 
 // GET /api/odontogramas-asistencial/ticket/{numeroTicket} responde SIEMPRE con el paciente y el ticket; si el ticket
-// todavía no tiene odontograma, "resultado.id" viene null y los dientes vienen vacíos (= Normal).
+// todavía no tiene odontograma, "resultado.id" viene null y los dientes vienen vacíos (= Normal), salvo que el paciente
+// tenga uno anterior: entonces viene precargado con ese (precargado = true, numeroTicketOrigen = ticket de origen). Lo
+// precargado se trata como un registro NUEVO de este ticket: sin id ni auditoría y con la fecha de hoy.
 const formFromOdontograma = (resultado, prev) => {
+  const precargado = resultado.precargado === true;
   const paciente = resultado.paciente ?? {};
   const ticket = resultado.infoTicket ?? {};
   const edad = paciente.edad ?? ticket.pacienteEdad;
@@ -206,8 +209,9 @@ const formFromOdontograma = (resultado, prev) => {
     sexo: convertirGenero(paciente.sexo) ?? "",
     edad: edad ? `${edad} años` : "",
     empresa: ticket.empresa ?? "",
+    numeroTicketOrigen: precargado ? resultado.numeroTicketOrigen ?? "" : "",
   };
-  if (!resultado.id) return base;
+  if (!resultado.id && !precargado) return base;
 
   // "usuarioFirma" viaja como username: EmpleadoComboBox resuelve el nombre a mostrar buscándolo entre los empleados.
   const medico = resultado.usuarioFirma
@@ -216,24 +220,27 @@ const formFromOdontograma = (resultado, prev) => {
 
   return {
     ...base,
-    id: resultado.id,
-    ticketImprimir: String(resultado.numeroTicket ?? ""),
+    id: precargado ? null : resultado.id,
+    ticketImprimir: precargado ? "" : String(resultado.numeroTicket ?? ""),
     ...Object.fromEntries(LBL_POR_DIENTE.map((lbl, i) => [`d${i + 1}`, labelParaLeer(resultado[`lbl${lbl}`])])),
-    fechaExam: resultado.fechaOd ?? prev.fechaExam,
+    fechaExam: precargado ? prev.fechaExam : resultado.fechaOd ?? prev.fechaExam,
     observaciones: resultado.txtObservaciones || "",
     observacionesCie10: resultado.observacionesCie10 || "",
     procedimiento: resultado.procedimiento || "",
+    tipoDiagnostico: resultado.tipoDiagnostico ?? "",
+    destino: resultado.destino ?? "",
+    observacionesDestino: resultado.observacionesDestino ?? "",
     // Ficha médica: los 6 hallazgos (booleanos) y las piezas con caries / ausentes (las calcula el backend)
     ...Object.fromEntries(CLAVES_HALLAZGOS.map((clave) => [clave, Boolean(resultado[clave])])),
     piezasConCaries: resultado.piezasConCaries ?? "",
     piezasAusentes: resultado.piezasAusentes ?? "",
     ...medico,
     // Registro existente: queda bloqueado hasta "Habilitar edición" (useRegistroEditable) + auditoría
-    tieneRegistro: true,
-    userRegistro: resultado.usuarioRegistro ?? "",
-    fechaRegistro: resultado.fechaRegistro ?? "",
-    usuarioActualizacion: resultado.usuarioActualizacion ?? "",
-    fechaActualizacion: resultado.fechaActualizacion ?? "",
+    tieneRegistro: !precargado,
+    userRegistro: precargado ? "" : resultado.usuarioRegistro ?? "",
+    fechaRegistro: precargado ? "" : resultado.fechaRegistro ?? "",
+    usuarioActualizacion: precargado ? "" : resultado.usuarioActualizacion ?? "",
+    fechaActualizacion: precargado ? "" : resultado.fechaActualizacion ?? "",
   };
 };
 
@@ -257,9 +264,21 @@ export const BuscarPorTicket = async (numeroTicket, token, setForm) => {
     return;
   }
 
-  setForm((prev) => ({ ...prev, ...formFromOdontograma(resultado, prev), ...formFromRecetas(recetas) }));
+  // Odontograma precargado con el de otro ticket: la receta de esa atención se muestra solo para consultar (no se copia
+  // a este ticket ni se vuelve a recetar). Las anuladas no se muestran.
+  const numeroTicketOrigen = resultado.precargado === true ? resultado.numeroTicketOrigen : null;
+  const recetasTicketOrigen = numeroTicketOrigen
+    ? (await ObtenerRecetas(numeroTicketOrigen, token)).filter((receta) => !receta.anulada)
+    : [];
 
-  if (resultado.id) {
+  setForm((prev) => ({
+    ...prev,
+    ...formFromOdontograma(resultado, prev),
+    ...formFromRecetas(recetas),
+    recetasTicketOrigen,
+  }));
+
+  if (resultado.id && resultado.precargado !== true) {
     Swal.fire("Alerta", "Este ticket ya cuenta con un Odontograma registrado.", "warning");
   }
 };
@@ -281,6 +300,9 @@ const construirBodyAsistencial = (form) => ({
   doctorAsignado: form.nombre_medico,
   usuarioFirma: form.user_medicoFirma,
   procedimiento: form.procedimiento,
+  tipoDiagnostico: form.tipoDiagnostico || null,
+  destino: form.destino || null,
+  observacionesDestino: form.observacionesDestino ?? "",
   // piezasConCaries / piezasAusentes son de solo lectura (las calcula el backend): no se envían.
   ...Object.fromEntries(CLAVES_HALLAZGOS.map((clave) => [clave, Boolean(form[clave])])),
 });
@@ -362,7 +384,7 @@ export const PrintOdontogramaAsistencial = async (numeroTicket, token, datosFoot
       Swal.fire("No encontrado", `No existe un ticket registrado con el N° ${formatearTicketAsistencial(numeroTicket)}.`, "error");
       return;
     }
-    if (!resultado.id) {
+    if (!resultado.id || resultado.precargado === true) {
       Swal.fire("Sin Odontograma", `El ticket N° ${formatearTicketAsistencial(numeroTicket)} todavía no tiene un Odontograma registrado.`, "warning");
       return;
     }
@@ -392,13 +414,20 @@ const rutaJasperFicha = "../../../../jaspers/ModuloAsistencial/Odontologia/Ficha
 
 // El cargo del trabajador en la empresa sale del ticket (TicketDTO.cargo, dentro de `infoTicket` del odontograma del ticket):
 // el /reporte no lo trae. Si la consulta falla, la ficha se imprime sin cargo.
-const obtenerCargoDelTicket = async (numeroTicket, token) => {
+// Lo que la Ficha Médica necesita y el reporte (/reporte) no trae: el cargo del ticket y el destino del paciente (Tipo de
+// destino y Observaciones del destino), que sí vienen en GET .../ticket/{numeroTicket}. Si falla, quedan en blanco.
+const obtenerDatosExtraFicha = async (numeroTicket, token) => {
   try {
     const res = await getFetchAsistencial(`${odontogramaTicketUrl}/${numeroTicket}`, token);
-    return res?.resultado?.infoTicket?.cargo ?? "";
+    const resultado = res?.resultado ?? {};
+    return {
+      cargo: resultado.infoTicket?.cargo ?? "",
+      destino: resultado.destino ?? "",
+      observacionesDestino: resultado.observacionesDestino ?? "",
+    };
   } catch (error) {
-    console.error("No se pudo obtener el cargo del ticket:", error);
-    return "";
+    console.error("No se pudieron obtener el cargo y el destino del ticket:", error);
+    return { cargo: "", destino: "", observacionesDestino: "" };
   }
 };
 
@@ -412,10 +441,11 @@ export const PrintFichaOdontologica = async (numeroTicket, token, datosFooter) =
   LoadingDefault("Cargando Formato a Imprimir");
 
   try {
-    // El cargo se consulta del ticket al mismo tiempo que el reporte (si algún día el reporte lo trae, ése tiene prioridad).
-    const [res, cargoTicket] = await Promise.all([
+    // El cargo y el destino se consultan del ticket al mismo tiempo que el reporte (si algún día el reporte los trae, ése
+    // tiene prioridad).
+    const [res, extra] = await Promise.all([
       getFetchAsistencial(reporteTicketUrl(numeroTicket), token),
-      obtenerCargoDelTicket(numeroTicket, token),
+      obtenerDatosExtraFicha(numeroTicket, token),
     ]);
     const resultado = res?.resultado;
 
@@ -439,7 +469,9 @@ export const PrintFichaOdontologica = async (numeroTicket, token, datosFooter) =
     await modulo.default({
       ...resultado,
       numeroTicket: resultado.numeroTicket ?? numeroTicket,
-      cargo: resultado.cargo || cargoTicket,
+      cargo: resultado.cargo || extra.cargo,
+      destino: resultado.destino || extra.destino,
+      observacionesDestino: resultado.observacionesDestino || extra.observacionesDestino,
       digitalizacion: [...firmaPaciente, ...selloMedico],
       ...datosFooter,
     });
