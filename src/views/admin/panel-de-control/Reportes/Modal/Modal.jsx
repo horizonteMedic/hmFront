@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faClock, faHourglassHalf, faTriangleExclamation, faCircleCheck, faPaperPlane, faFilePdf, faFileImage, faDownload, faPlus, faFileCsv, faRotate, faXmark, faFile, faFileExcel, faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUp, faClock, faHourglassHalf, faTriangleExclamation, faCircleCheck, faPaperPlane, faFilePdf, faFileImage, faDownload, faPlus, faFileCsv, faRotate, faXmark, faFile, faFileExcel, faSpinner, faMagnifyingGlass, faTableCellsLarge } from '@fortawesome/free-solid-svg-icons';
 import { GetHistoryUser } from '../model/getHistoryUser';
 import { GetlistArchivos } from '../model/getlistArchivos';
 import ModalUpload from '../ModalsDeSubida/ModalUpload';
@@ -13,6 +13,38 @@ import { TEXTO_ADAPTATIVO, BOTON_BASE, InfoTooltip, fechaDMA } from '../ReporteU
 import SelectorTipoArchivo from './SelectorTipoArchivo';
 
 const EXTENSIONES_IMAGEN = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
+
+// Archivos destacados: los 3 primeros de la celda salen, en este orden, del primer tipo que exista de cada lista.
+// Si un examen no tiene ninguno de una lista, ese lugar lo ocupa cualquier otro archivo.
+const PRIORIDAD_CAMO = ['CAMO', 'CAMO ADM'];
+const PRIORIDAD_EMO = ['EMPO', 'EMOA', 'EMOR', 'INFORME EMO'];
+const PRIORIDAD_RX = ['RX CL', 'RX CL2', 'INFORME RADIOGRAFICO', 'RAYOS X TORAX', 'RX TORAX', 'OIT', 'INFORME RADIOGRAFICO 2'];
+
+const normalizarNomenclatura = (texto) => String(texto ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+
+// El EMO que corresponde al tipo de examen va primero (preocupacional → EMPO, anual → EMOA, retiro → EMOR).
+const prioridadEmo = (examen) => {
+  const tipo = normalizarNomenclatura(examen);
+  const propio = tipo.includes('PRE') ? 'EMPO' : tipo.includes('ANUAL') ? 'EMOA' : tipo.includes('RETIRO') ? 'EMOR' : null;
+  return propio ? [propio, ...PRIORIDAD_EMO.filter(n => n !== propio)] : PRIORIDAD_EMO;
+};
+
+// Devuelve primero los destacados en orden (CAMO, EMO, RX). Si falta alguno, los siguientes suben un lugar
+// y los huecos del final los ocupan los demás archivos, en su orden original.
+const ordenarPorPrioridad = (archivos, examen, nomenclaturaDe) => {
+  const restantes = [...archivos];
+  const destacados = [];
+  [PRIORIDAD_CAMO, prioridadEmo(examen), PRIORIDAD_RX].forEach((lista) => {
+    for (const nomenclatura of lista) {
+      const i = restantes.findIndex(a => normalizarNomenclatura(nomenclaturaDe(a)) === nomenclatura);
+      if (i !== -1) {
+        destacados.push(restantes.splice(i, 1)[0]);
+        return;
+      }
+    }
+  });
+  return [...destacados, ...restantes];
+};
 
 // Para mostrar nombres de archivo dentro del html de SweetAlert sin que se interpreten como etiquetas.
 const escaparHtml = (texto) =>
@@ -36,12 +68,12 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
   const [selectorSubida, setSelectorSubida] = useState(null);
   // Mientras se consulta la lista de archivos se muestra un skeleton en la columna Archivos
   const [cargandoArchivos, setCargandoArchivos] = useState(true);
-  // Cuántos archivos se muestran por examen antes de "Ver más"
+  // Cuántos archivos se muestran en la celda; el resto se ve en el panel "Ver todos".
   const ARCHIVOS_VISIBLES = 3;
-  // Historias clínicas cuya lista de archivos está desplegada completa
-  const [expandidos, setExpandidos] = useState({});
-  const toggleExpandido = (historiaClinica) =>
-    setExpandidos(prev => ({ ...prev, [historiaClinica]: !prev[historiaClinica] }));
+  // Examen cuyo panel con todos los archivos está abierto, y el filtro de ese panel.
+  const [panelArchivos, setPanelArchivos] = useState(null);
+  const [busquedaArchivos, setBusquedaArchivos] = useState('');
+  const abrirPanelArchivos = (dataItem) => { setBusquedaArchivos(''); setPanelArchivos(dataItem); };
 
   const [correosPendientesYEnviados, setCorreosPendientesYEnviados] = useState([])
 
@@ -379,13 +411,58 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
   // Los íconos usan fixedWidth: PDF e imagen tienen anchos distintos y desalineaban el texto.
   const chipBase = 'flex w-full items-center gap-1.5 rounded-md border px-1.5 py-1';
 
-  // Celda de archivos de un examen: hasta ARCHIVOS_VISIBLES archivos (solo nomenclatura; el nombre
-  // completo aparece al pasar el mouse) y el botón Ver más / Ver menos.
+  // Un archivo: ícono + nomenclatura. Clic lo abre, clic derecho lo elimina y el nombre completo sale al pasar el mouse.
+  const renderChip = (hc, readItem, readIndex) => {
+    const info = infoArchivo(readItem);
+    const borrando = !!eliminando[readItem.id];
+    const etiqueta = info.nomenclatura || info.tipoNombre || 'Archivo';
+    return (
+      <button
+        key={readItem.id ?? readIndex}
+        type="button"
+        disabled={openview || borrando}
+        aria-busy={borrando}
+        aria-label={info.nombreArchivo || etiqueta}
+        {...(puedeEliminar ? { onContextMenu: (e) => { e.preventDefault(); if (!borrando) DeleteBase64(readItem.id, readItem.nombreArchivo); } } : {})}
+        onClick={() => GetBase64(hc, readItem)}
+        title={borrando ? `Eliminando ${info.nombreArchivo}…` : (info.nombreArchivo || etiqueta)}
+        className={`${chipBase} text-left transition hover:brightness-95 disabled:cursor-wait ${borrando ? '' : 'disabled:opacity-50'}`}
+        style={borrando ? {
+          backgroundColor: '#fef2f2',
+          borderColor: '#fca5a5',
+        } : {
+          backgroundColor: `color-mix(in srgb, ${info.color} 12%, white)`,
+          borderColor: `color-mix(in srgb, ${info.color} 35%, white)`,
+        }}
+      >
+        {borrando
+          ? <FontAwesomeIcon icon={faSpinner} spin fixedWidth className="shrink-0 text-[1.2em] text-red-500" />
+          : <FontAwesomeIcon icon={info.icono} fixedWidth className="shrink-0 text-[1.2em]" style={{ color: info.color }} />}
+        <span className={`min-w-0 break-words text-left font-bold leading-tight ${borrando ? 'text-red-700/60' : 'text-gray-800'}`}>{etiqueta}</span>
+      </button>
+    );
+  };
+
+  // Archivos visibles de un examen, con los destacados (CAMO, EMO, RX) primero.
+  const archivosDe = (dataItem) => ordenarPorPrioridad(
+    (Array.isArray(read[dataItem.historiaClinica]) ? read[dataItem.historiaClinica] : []).filter(tipoDeArchivo),
+    dataItem.examen,
+    (a) => infoArchivo(a).nomenclatura,
+  );
+
+  // Filtra por nomenclatura, nombre del tipo o nombre del archivo (term ya en minúsculas y sin espacios extremos).
+  const filtrarArchivos = (archivos, term) => term
+    ? archivos.filter(a => {
+        const info = infoArchivo(a);
+        return [info.nomenclatura, info.tipoNombre, info.nombreArchivo].some(t => String(t ?? '').toLowerCase().includes(term));
+      })
+    : archivos;
+
+  // Celda de archivos de un examen: solo los primeros ARCHIVOS_VISIBLES, para que la fila no crezca.
+  // El resto se abre en un panel aparte ("Ver todos").
   const renderArchivos = (dataItem) => {
     const hc = dataItem.historiaClinica;
-    const archivos = (Array.isArray(read[hc]) ? read[hc] : []).filter(tipoDeArchivo);
-    const expandido = !!expandidos[hc];
-    const visibles = expandido ? archivos : archivos.slice(0, ARCHIVOS_VISIBLES);
+    const archivos = archivosDe(dataItem);
     const ocultos = archivos.length - ARCHIVOS_VISIBLES;
 
     if (cargandoArchivos || cargandoTipos) {
@@ -402,45 +479,69 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
     }
     return (
       <div className={`${ANCHO_ARCHIVOS} flex flex-col gap-1.5`}>
-        {visibles.map((readItem, readIndex) => {
-          const info = infoArchivo(readItem);
-          const borrando = !!eliminando[readItem.id];
-          const etiqueta = info.nomenclatura || info.tipoNombre || 'Archivo';
-          return (
-            <button
-              key={readItem.id ?? readIndex}
-              type="button"
-              disabled={openview || borrando}
-              aria-busy={borrando}
-              aria-label={info.nombreArchivo || etiqueta}
-              {...(puedeEliminar ? { onContextMenu: (e) => { e.preventDefault(); if (!borrando) DeleteBase64(readItem.id, readItem.nombreArchivo); } } : {})}
-              onClick={() => GetBase64(hc, readItem)}
-              title={borrando ? `Eliminando ${info.nombreArchivo}…` : (info.nombreArchivo || etiqueta)}
-              className={`${chipBase} text-left transition hover:brightness-95 disabled:cursor-wait ${borrando ? '' : 'disabled:opacity-50'}`}
-              style={borrando ? {
-                backgroundColor: '#fef2f2',
-                borderColor: '#fca5a5',
-              } : {
-                backgroundColor: `color-mix(in srgb, ${info.color} 12%, white)`,
-                borderColor: `color-mix(in srgb, ${info.color} 35%, white)`,
-              }}
-            >
-              {borrando
-                ? <FontAwesomeIcon icon={faSpinner} spin fixedWidth className="shrink-0 text-[1.2em] text-red-500" />
-                : <FontAwesomeIcon icon={info.icono} fixedWidth className="shrink-0 text-[1.2em]" style={{ color: info.color }} />}
-              <span className={`min-w-0 break-words text-left font-bold leading-tight ${borrando ? 'text-red-700/60' : 'text-gray-800'}`}>{etiqueta}</span>
-            </button>
-          );
-        })}
+        {archivos.slice(0, ARCHIVOS_VISIBLES).map((readItem, i) => renderChip(hc, readItem, i))}
         {ocultos > 0 && (
           <button
             type="button"
-            onClick={() => toggleExpandido(hc)}
-            className="whitespace-nowrap rounded-md px-2 py-0.5 text-center font-semibold text-blue-600 hover:bg-blue-100 hover:underline"
+            onClick={() => abrirPanelArchivos(dataItem)}
+            title={`Ver los ${archivos.length} archivos de esta orden`}
+            className="flex items-center justify-center gap-1 whitespace-nowrap rounded-md border border-dashed border-blue-300 px-2 py-0.5 font-semibold text-blue-600 hover:border-blue-500 hover:bg-blue-50"
           >
-            {expandido ? 'Ver menos' : `Ver más (+${ocultos})`}
+            <FontAwesomeIcon icon={faTableCellsLarge} className="text-[0.85em]" /> Ver todos ({archivos.length})
           </button>
         )}
+      </div>
+    );
+  };
+
+  // Panel con todos los archivos de una orden, en cuadrícula y con buscador.
+  const renderPanelArchivos = () => {
+    if (!panelArchivos) return null;
+    const hc = panelArchivos.historiaClinica;
+    const archivos = archivosDe(panelArchivos);
+    const term = busquedaArchivos.trim().toLowerCase();
+    const filtrados = filtrarArchivos(archivos, term);
+    const cerrar = () => setPanelArchivos(null);
+    return (
+      <div className={`fixed inset-0 z-[55] flex items-center justify-center bg-gray-800/50 p-4 text-gray-800 ${TEXTO_ADAPTATIVO}`} onClick={cerrar}>
+        <div className="flex max-h-[85vh] w-full max-w-[860px] flex-col overflow-hidden rounded-lg bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center justify-between gap-3 bg-primario px-4 py-2.5 text-white">
+            <div className="min-w-0">
+              <h2 className="text-[1.05em] font-semibold">Archivos ({archivos.length})</h2>
+              <p className="truncate text-[0.85em] text-white/70">Orden {panelArchivos.orden} · HC {hc} · {panelArchivos.examen}</p>
+            </div>
+            <button onClick={cerrar} title="Cerrar (Esc)" className="rounded px-2 py-1 text-[1.2em] hover:bg-white/10">
+              <FontAwesomeIcon icon={faXmark} />
+            </button>
+          </div>
+          <div className="border-b bg-primarioClaro px-4 py-2.5">
+            <div className="relative">
+              <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                autoFocus
+                type="text"
+                value={busquedaArchivos}
+                onChange={(e) => setBusquedaArchivos(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') cerrar(); }}
+                placeholder="Buscar por nomenclatura o nombre del archivo…"
+                className="w-full rounded border border-gray-300 bg-white py-1.5 pl-9 pr-3 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+            <p className="mt-1 text-[0.85em] text-gray-500">
+              {term ? `${filtrados.length} de ${archivos.length} archivos` : 'Clic para abrir'}
+              {puedeEliminar && ' · clic derecho para eliminar'} · pase el mouse para ver el nombre completo
+            </p>
+          </div>
+          <div className="flex-1 overflow-y-auto p-3">
+            {filtrados.length === 0 ? (
+              <p className="py-8 text-center text-gray-500">No hay archivos que coincidan con “{busquedaArchivos}”.</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+                {filtrados.map((readItem, i) => renderChip(hc, readItem, i))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     );
   };
@@ -509,16 +610,22 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
                   {puedeAutorizarCorreo && <th className={th}>Envío</th>}
                 </tr>
               </thead>
-              <tbody>
-                {loading ? (
-                  <tr><td colSpan={totalColumnas} className="py-6 text-center text-gray-500">Cargando historial...</td></tr>
-                ) : data.length === 0 ? (
-                  <tr><td colSpan={totalColumnas} className="py-6 text-center text-gray-500">No se encontraron exámenes para este paciente</td></tr>
-                ) : (
+              {loading || data.length === 0 ? (
+                <tbody>
+                  <tr>
+                    <td colSpan={totalColumnas} className="py-6 text-center text-gray-500">
+                      {loading ? 'Cargando historial...' : 'No se encontraron exámenes para este paciente'}
+                    </td>
+                  </tr>
+                </tbody>
+              ) : (
                   data.map((dataItem, dataIndex) => {
                     const resumen = resumenCorreos(dataItem);
+                    // Un <tbody> por examen, con fondo alterno y resaltado al pasar el mouse.
+                    const fondo = `${dataIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-blue-50`;
                     return (
-                      <tr key={dataIndex} className="odd:bg-white even:bg-gray-50 hover:bg-blue-50">
+                      <tbody key={dataIndex} className="group">
+                      <tr className={fondo}>
                         {puedeSubir && (
                           <td className={`${td} w-px text-center`}>
                             <button
@@ -583,16 +690,17 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
                           </td>
                         )}
                       </tr>
+                      </tbody>
                     );
                   })
-                )}
-              </tbody>
+              )}
             </table>
           </div>
         </div>
 
       </div>
 
+      {renderPanelArchivos()}
       {selectorSubida && (
         <SelectorTipoArchivo
           tipos={listarchivos}
@@ -619,7 +727,7 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
         />
       )}
       {currentFile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-800/50 p-4">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-gray-800/50 p-4">
           <div className="flex max-h-[92vh] w-full max-w-[900px] flex-col overflow-hidden rounded-lg bg-white shadow-xl">
             <div className="flex items-center justify-between gap-3 bg-primario px-4 py-2.5 text-white">
               <h2 className="truncate font-semibold">{currentFile.name}</h2>
