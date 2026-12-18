@@ -374,6 +374,9 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
     );
   };
 
+  // Ancho fijo para que todos los archivos queden alineados entre filas (min-width en un <td> no es fiable).
+  const ANCHO_ARCHIVOS = 'w-[170px]';
+  // Los íconos usan fixedWidth: PDF e imagen tienen anchos distintos y desalineaban el texto.
   const chipBase = 'flex w-full items-center gap-1.5 rounded-md border px-1.5 py-1';
 
   // Celda de archivos de un examen: hasta ARCHIVOS_VISIBLES archivos (solo nomenclatura; el nombre
@@ -387,7 +390,7 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
 
     if (cargandoArchivos || cargandoTipos) {
       return (
-        <div aria-hidden className={`${chipBase} animate-pulse border-gray-200 bg-gray-50`}>
+        <div aria-hidden className={`${chipBase} ${ANCHO_ARCHIVOS} animate-pulse border-gray-200 bg-gray-50`}>
           <span className="h-[1.2em] w-[1em] shrink-0 rounded bg-gray-300" />
           <span className="h-[0.8em] w-10 shrink-0 rounded bg-gray-300" />
           <span className="w-0 overflow-hidden">&nbsp;</span>
@@ -395,10 +398,10 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
       );
     }
     if (archivos.length === 0) {
-      return <div className="flex items-center whitespace-nowrap px-2 py-[calc(0.25rem+1px)] text-gray-400">Sin archivos</div>;
+      return <div className={`${ANCHO_ARCHIVOS} flex items-center whitespace-nowrap px-2 py-[calc(0.25rem+1px)] text-gray-400`}>Sin archivos</div>;
     }
     return (
-      <div className="flex flex-col gap-1.5">
+      <div className={`${ANCHO_ARCHIVOS} flex flex-col gap-1.5`}>
         {visibles.map((readItem, readIndex) => {
           const info = infoArchivo(readItem);
           const borrando = !!eliminando[readItem.id];
@@ -423,9 +426,9 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
               }}
             >
               {borrando
-                ? <FontAwesomeIcon icon={faSpinner} spin className="shrink-0 text-[1.2em] text-red-500" />
-                : <FontAwesomeIcon icon={info.icono} className="shrink-0 text-[1.2em]" style={{ color: info.color }} />}
-              <span className={`text-left font-bold leading-tight ${borrando ? 'text-red-700/60' : 'text-gray-800'}`}>{etiqueta}</span>
+                ? <FontAwesomeIcon icon={faSpinner} spin fixedWidth className="shrink-0 text-[1.2em] text-red-500" />
+                : <FontAwesomeIcon icon={info.icono} fixedWidth className="shrink-0 text-[1.2em]" style={{ color: info.color }} />}
+              <span className={`min-w-0 break-words text-left font-bold leading-tight ${borrando ? 'text-red-700/60' : 'text-gray-800'}`}>{etiqueta}</span>
             </button>
           );
         })}
@@ -541,7 +544,7 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
                         <td className={`${td} text-center`}>{dataItem.grupoSanguineo}</td>
                         <td className={`${td} whitespace-nowrap`}>{dataItem.historiaClinica}</td>
                         {puedeDescargar && (
-                          <td className={`${td} min-w-[120px] max-w-[160px]`}>
+                          <td className={td}>
                             {renderArchivos(dataItem)}
                           </td>
                         )}
