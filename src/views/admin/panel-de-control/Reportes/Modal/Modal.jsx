@@ -46,6 +46,28 @@ const ordenarPorPrioridad = (archivos, examen, nomenclaturaDe) => {
   return [...destacados, ...restantes];
 };
 
+// Grupos del panel "Ver todos". Cada archivo cae en el primer grupo cuya regla coincide con su
+// nomenclatura o con el nombre de su tipo; lo que no coincide con ninguno va a "Otros".
+const GRUPOS_ARCHIVOS = [
+  { id: 'aptitud', titulo: 'Aptitud y EMO', regla: /^(CAMO|EMPO|EMOA|EMOR|INFORME EMO|ANEXO|TEST ALTURA|TEST CALIENTE)\b/ },
+  { id: 'imagenes', titulo: 'Rayos X e imágenes', regla: /^(RX|RAYOS X|INFORME RADIOGRAFICO|OIT|RESMAG)\b|RESONANCIA|RADIOGRAF/ },
+  { id: 'laboratorio', titulo: 'Laboratorio', regla: /^(LABORATORIO|MERCURIO|PLOMO|METALES|EXAMEN DE MANGANESO|MANIPULADOR|COVID)\b|LABORATORIO/ },
+  { id: 'cardio', titulo: 'Cardiología y espirometría', regla: /^(ELECTROCARDIOGRAMA|ESPIROMETRIA|PRUEBA DE ESFUERZO|RIESGO CARDIOVASCULAR|CCV)\b/ },
+  { id: 'psico', titulo: 'Psicología y psicosensométrico', regla: /^(PSICO|INFORME PSICOLOGICO)/ },
+  { id: 'especialidades', titulo: 'Oftalmología y otras especialidades', regla: /^(OFTALMOLOGIA|AUDIOMETRIA|ODONTO)/ },
+  { id: 'interconsultas', titulo: 'Interconsultas', regla: /^INTERCONSULTA/ },
+  { id: 'documentos', titulo: 'Documentos del paciente', regla: /^(DNI|FICHA DE DATOS|DECLARACION|RECETA|LINC|MTR)\b/ },
+];
+const GRUPO_OTROS = { id: 'otros', titulo: 'Otros' };
+
+const grupoDe = (nomenclatura, tipoNombre) => {
+  const textos = [normalizarNomenclatura(nomenclatura), normalizarNomenclatura(tipoNombre)].filter(Boolean);
+  return GRUPOS_ARCHIVOS.find(g => textos.some(t => g.regla.test(t))) ?? GRUPO_OTROS;
+};
+
+// Orden natural: "INTERCONSULTA 2" antes que "INTERCONSULTA 10".
+const compararNatural = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
+
 // Para mostrar nombres de archivo dentro del html de SweetAlert sin que se interpreten como etiquetas.
 const escaparHtml = (texto) =>
   String(texto ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -431,8 +453,9 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
           backgroundColor: '#fef2f2',
           borderColor: '#fca5a5',
         } : {
-          backgroundColor: `color-mix(in srgb, ${info.color} 12%, white)`,
-          borderColor: `color-mix(in srgb, ${info.color} 35%, white)`,
+          // Fondo neutro: el color del tipo va solo en el ícono.
+          backgroundColor: '#ffffff',
+          borderColor: '#e5e7eb',
         }}
       >
         {borrando
@@ -494,7 +517,49 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
     );
   };
 
-  // Panel con todos los archivos de una orden, en cuadrícula y con buscador.
+  // Agrupa los archivos por categoría (en el orden de GRUPOS_ARCHIVOS, "Otros" al final) y los ordena
+  // alfabéticamente dentro de cada grupo. Los grupos sin archivos no se devuelven.
+  const agruparArchivos = (archivos) => {
+    const porGrupo = new Map([...GRUPOS_ARCHIVOS, GRUPO_OTROS].map(g => [g.id, { grupo: g, items: [] }]));
+    archivos.forEach(readItem => {
+      const info = infoArchivo(readItem);
+      porGrupo.get(grupoDe(info.nomenclatura, info.tipoNombre).id).items.push({ readItem, info });
+    });
+    return [...porGrupo.values()]
+      .filter(g => g.items.length > 0)
+      .map(g => ({
+        ...g,
+        items: g.items.sort((a, b) => compararNatural(a.info.nomenclatura || a.info.tipoNombre, b.info.nomenclatura || b.info.tipoNombre)),
+      }));
+  };
+
+  // Fila del panel "Ver todos": fondo neutro, el color del tipo solo en el ícono, y debajo el nombre del archivo.
+  const renderFilaArchivo = (hc, readItem, info) => {
+    const borrando = !!eliminando[readItem.id];
+    const etiqueta = info.nomenclatura || info.tipoNombre || 'Archivo';
+    return (
+      <button
+        type="button"
+        disabled={openview || borrando}
+        aria-busy={borrando}
+        aria-label={info.nombreArchivo || etiqueta}
+        {...(puedeEliminar ? { onContextMenu: (e) => { e.preventDefault(); if (!borrando) DeleteBase64(readItem.id, readItem.nombreArchivo); } } : {})}
+        onClick={() => GetBase64(hc, readItem)}
+        title={borrando ? `Eliminando ${info.nombreArchivo}…` : (info.nombreArchivo || etiqueta)}
+        className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left transition hover:bg-blue-50 disabled:cursor-wait ${borrando ? 'bg-red-50' : 'disabled:opacity-50'}`}
+      >
+        {borrando
+          ? <FontAwesomeIcon icon={faSpinner} spin fixedWidth className="shrink-0 text-[1.3em] text-red-500" />
+          : <FontAwesomeIcon icon={info.icono} fixedWidth className="shrink-0 text-[1.3em]" style={{ color: info.color }} />}
+        <span className="min-w-0 flex-1">
+          <span className={`block font-semibold leading-tight ${borrando ? 'text-red-700/60' : 'text-gray-800'}`}>{etiqueta}</span>
+          {info.nombreArchivo && <span className="block truncate text-[0.85em] text-gray-500">{info.nombreArchivo}</span>}
+        </span>
+      </button>
+    );
+  };
+
+  // Panel con todos los archivos de una orden, agrupados por categoría y con buscador.
   const renderPanelArchivos = () => {
     if (!panelArchivos) return null;
     const hc = panelArchivos.historiaClinica;
@@ -529,15 +594,27 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
             </div>
             <p className="mt-1 text-[0.85em] text-gray-500">
               {term ? `${filtrados.length} de ${archivos.length} archivos` : 'Clic para abrir'}
-              {puedeEliminar && ' · clic derecho para eliminar'} · pase el mouse para ver el nombre completo
+              {puedeEliminar && ' · clic derecho para eliminar'}
             </p>
           </div>
-          <div className="flex-1 overflow-y-auto p-3">
+          <div className="flex-1 overflow-y-auto bg-gray-50 p-3">
             {filtrados.length === 0 ? (
               <p className="py-8 text-center text-gray-500">No hay archivos que coincidan con “{busquedaArchivos}”.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
-                {filtrados.map((readItem, i) => renderChip(hc, readItem, i))}
+              <div className="columns-1 gap-3 md:columns-2">
+                {agruparArchivos(filtrados).map(({ grupo, items }) => (
+                  <section key={grupo.id} className="mb-3 break-inside-avoid overflow-hidden rounded-md border border-gray-200 bg-white">
+                    <h3 className="flex items-center justify-between border-b border-gray-200 bg-gray-100 px-3 py-1.5 font-semibold text-gray-700">
+                      {grupo.titulo}
+                      <span className="rounded-full bg-white px-2 text-[0.85em] font-semibold tabular-nums text-gray-500">{items.length}</span>
+                    </h3>
+                    <ul className="divide-y divide-gray-100">
+                      {items.map(({ readItem, info }, i) => (
+                        <li key={readItem.id ?? i}>{renderFilaArchivo(hc, readItem, info)}</li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
               </div>
             )}
           </div>
