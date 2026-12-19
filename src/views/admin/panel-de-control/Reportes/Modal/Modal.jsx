@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faClock, faHourglassHalf, faTriangleExclamation, faCircleCheck, faPaperPlane, faFilePdf, faFileImage, faDownload, faPlus, faFileCsv, faRotate, faXmark, faFile, faFileExcel, faSpinner, faMagnifyingGlass, faTableCellsLarge } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUp, faClock, faHourglassHalf, faTriangleExclamation, faCircleCheck, faPaperPlane, faFilePdf, faFileImage, faDownload, faPlus, faFileCsv, faRotate, faXmark, faFile, faFileExcel, faSpinner, faMagnifyingGlass, faTableCellsLarge, faTableList, faCalendarDays, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { GetHistoryUser } from '../model/getHistoryUser';
 import { GetlistArchivos } from '../model/getlistArchivos';
 import ModalUpload from '../ModalsDeSubida/ModalUpload';
@@ -68,6 +68,26 @@ const grupoDe = (nomenclatura, tipoNombre) => {
 // Orden natural: "INTERCONSULTA 2" antes que "INTERCONSULTA 10".
 const compararNatural = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
 
+// Dato de la card de un examen: etiqueta gris arriba y valor debajo.
+// Título de cada bloque: pequeño, en mayúsculas y con color propio para no confundirse con el valor.
+const TITULO_CAMPO = 'text-[0.8em] font-bold uppercase tracking-wider text-sky-800';
+
+const Campo = ({ label, children, className = '' }) => (
+  <div className={`min-w-0 ${className}`}>
+    <dt className={TITULO_CAMPO}>{label}</dt>
+    <dd className="break-words font-medium text-gray-900">{children || <span className="text-gray-400">—</span>}</dd>
+  </div>
+);
+
+// Color de la etiqueta de estado según su texto (NO APTO se revisa antes que APTO).
+const colorEstado = (estado) => {
+  const e = normalizarNomenclatura(estado);
+  if (e.includes('NO APTO')) return 'bg-red-100 text-red-700 border-red-200';
+  if (e.includes('PENDIENTE') || e.includes('OBSERV')) return 'bg-amber-100 text-amber-800 border-amber-200';
+  if (e.includes('APTO')) return 'bg-green-100 text-green-700 border-green-200';
+  return 'bg-gray-100 text-gray-700 border-gray-200';
+};
+
 // Para mostrar nombres de archivo dentro del html de SweetAlert sin que se interpreten como etiquetas.
 const escaparHtml = (texto) =>
   String(texto ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -96,6 +116,9 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
   const [panelArchivos, setPanelArchivos] = useState(null);
   const [busquedaArchivos, setBusquedaArchivos] = useState('');
   const abrirPanelArchivos = (dataItem) => { setBusquedaArchivos(''); setPanelArchivos(dataItem); };
+
+  // Cómo se muestran los exámenes: en cards (por defecto) o en la tabla anterior.
+  const [vista, setVista] = useState('tabla');
 
   const [correosPendientesYEnviados, setCorreosPendientesYEnviados] = useState([])
 
@@ -623,6 +646,103 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
     );
   };
 
+  // Card de un examen: cabecera con orden, tipo de examen, estado, fecha e HC; debajo los datos
+  // del trabajador a la izquierda y, a la derecha, archivos y correos (según permisos).
+  const renderCardExamen = (dataItem, dataIndex) => {
+    const resumen = resumenCorreos(dataItem);
+    return (
+      <article key={dataIndex} className="flex flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm transition hover:border-blue-300 hover:shadow-md">
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-primario px-3 py-2 text-white">
+          <span className="text-[1.15em] font-bold text-white">Orden {dataItem.orden}</span>
+          {dataItem.examen && (
+            <span className="rounded border border-sky-200 bg-sky-100 px-2 py-0.5 font-semibold text-sky-900">{dataItem.examen}</span>
+          )}
+          {dataItem.estado && (
+            <span className={`rounded border px-2 py-0.5 font-semibold ${colorEstado(dataItem.estado)}`}>{dataItem.estado}</span>
+          )}
+          <span className="ml-auto flex items-center gap-3 whitespace-nowrap text-white/90">
+            <span title="Fecha de examen"><FontAwesomeIcon icon={faCalendarDays} className="mr-1 text-sky-300" />{fechaDMA(dataItem.fechaExamen)}</span>
+            <span title="Historia clínica" className="rounded bg-white/15 px-2 py-0.5 font-semibold text-white">HC {dataItem.historiaClinica}</span>
+          </span>
+        </header>
+
+        <div className="flex flex-1 flex-col gap-3 p-3 md:flex-row">
+          <dl className="grid flex-1 grid-cols-2 content-start gap-x-4 gap-y-2.5 lg:grid-cols-3">
+            <Campo label="Empresa" className="col-span-2 lg:col-span-3">{dataItem.empresa}</Campo>
+            <Campo label="Contrata" className="col-span-2 lg:col-span-3">{dataItem.contrata}</Campo>
+            <Campo label="Cargo">{dataItem.cargo}</Campo>
+            <Campo label="Área">{dataItem.area}</Campo>
+            <Campo label="Grupo sanguíneo">{dataItem.grupoSanguineo}</Campo>
+          </dl>
+
+          {puedeDescargar && (
+            <div className="shrink-0 md:border-l md:border-gray-200 md:pl-3">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <p className={TITULO_CAMPO}>
+                  Archivos
+                  {puedeEliminar && <InfoTooltip claro texto="Para eliminar un archivo, haga clic derecho sobre él. Pase el mouse para ver su nombre." />}
+                </p>
+                {puedeSubir && (
+                  <button
+                    type="button"
+                    disabled={listarchivos.length === 0}
+                    onClick={() => setSelectorSubida(dataItem)}
+                    title="Subir archivo"
+                    className={`${BOTON_BASE} bg-[#fc6b03] !gap-1 !px-2 !py-0.5 text-white hover:bg-[#e05f02]`}
+                  >
+                    <FontAwesomeIcon icon={faArrowUp} /> Subir
+                  </button>
+                )}
+              </div>
+              {renderArchivos(dataItem)}
+            </div>
+          )}
+
+          {(puedeGestionarCorreo || puedeAutorizarCorreo) && (
+            <div className="flex shrink-0 flex-col gap-3 md:border-l md:border-gray-200 md:pl-3">
+              {puedeGestionarCorreo && (
+                <div>
+                  <p className={`mb-1.5 ${TITULO_CAMPO}`}>
+                    Correos<InfoTooltip claro derecha texto="Pendientes, en cola, con error y enviados. Pase el mouse sobre cada contador para ver su nombre." />
+                  </p>
+                  <ContadoresCorreo dataItem={dataItem} {...resumen} />
+                  {resumen.enProgreso === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => openModalCorreo(dataItem.orden, dataItem.historiaClinica)}
+                      title="Agregar un correo de destino para este examen"
+                      className={`${BOTON_CORREO_SUAVE} mt-1.5`}
+                    >
+                      <FontAwesomeIcon icon={faPlus} className="text-[0.85em]" /> Correo
+                    </button>
+                  )}
+                </div>
+              )}
+              {puedeAutorizarCorreo && (
+                <div>
+                  <p className={`mb-1.5 ${TITULO_CAMPO}`}>Envío</p>
+                  {!puedeGestionarCorreo && <ContadoresCorreo dataItem={dataItem} {...resumen} />}
+                  {resumen.pendientes !== 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => enviarAutorizacionCorreo(dataItem.historiaClinica)}
+                      title={`Enviar ${resumen.pendientes} correo${resumen.pendientes === 1 ? '' : 's'} pendiente${resumen.pendientes === 1 ? '' : 's'}`}
+                      className={`${BOTON_CORREO_ENVIAR} ${puedeGestionarCorreo ? '' : 'mt-1.5'}`}
+                    >
+                      <FontAwesomeIcon icon={faPaperPlane} className="text-[0.85em]" /> Enviar ({resumen.pendientes})
+                    </button>
+                  ) : (
+                    puedeGestionarCorreo && <p className="text-gray-400">Sin pendientes</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </article>
+    );
+  };
+
   return (
     <div className={`fixed inset-0 z-50 flex items-center justify-center bg-gray-800/50 p-2 text-gray-800 ${TEXTO_ADAPTATIVO}`}>
       <div className="flex max-h-[95vh] w-full max-w-[1800px] flex-col overflow-hidden rounded-lg bg-white shadow-xl">
@@ -630,6 +750,27 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
         <div className="flex items-center justify-between bg-primario px-4 py-2.5 text-white">
           <h2 className="text-[1.05em] font-semibold">Historial Paciente</h2>
           <div className="flex items-center gap-1">
+            <span className="mr-1 hidden text-[0.9em] font-semibold text-white/70 sm:inline">Mostrar como:</span>
+            <div className="mr-3 flex gap-1 rounded-lg bg-black/25 p-1" role="group" aria-label="Forma de mostrar los exámenes">
+              {[
+                { id: 'tabla', icono: faTableList, texto: 'Tabla', ayuda: 'Una fila por examen' },
+                { id: 'cards', icono: faTableCellsLarge, texto: 'Tarjetas', ayuda: 'Un recuadro por examen' },
+              ].map(op => {
+                const activo = vista === op.id;
+                return (
+                  <button
+                    key={op.id}
+                    type="button"
+                    onClick={() => setVista(op.id)}
+                    aria-pressed={activo}
+                    title={`${op.ayuda}${activo ? ' (vista actual)' : ''}`}
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-[0.95em] font-semibold transition ${activo ? 'bg-white text-primario shadow ring-2 ring-[#fc6b03]' : 'text-white/70 hover:bg-white/15 hover:text-white'}`}
+                  >
+                    <FontAwesomeIcon icon={activo ? faCheck : op.icono} /> {op.texto}
+                  </button>
+                );
+              })}
+            </div>
             <button onClick={reloadread} title="Refrescar archivos y correos" className="rounded px-2 py-1 hover:bg-white/10">
               <FontAwesomeIcon icon={faRotate} />
             </button>
@@ -660,7 +801,23 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
           </div>
         </div>
 
+        {/* Historias en cards */}
+        {vista === 'cards' && (
+          <div className="flex-1 overflow-auto bg-gray-50 p-3">
+            {loading || data.length === 0 ? (
+              <p className="py-6 text-center text-gray-500">
+                {loading ? 'Cargando historial...' : 'No se encontraron exámenes para este paciente'}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
+                {data.map((dataItem, dataIndex) => renderCardExamen(dataItem, dataIndex))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Tabla de historias */}
+        {vista === 'tabla' && (
         <div className="flex-1 overflow-auto px-2 py-2">
           <div className="overflow-x-auto rounded-lg border border-gray-300">
             <table className="w-full table-auto border-collapse">
@@ -774,6 +931,7 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
             </table>
           </div>
         </div>
+        )}
 
       </div>
 
