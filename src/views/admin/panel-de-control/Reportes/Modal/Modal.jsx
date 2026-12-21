@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faClock, faHourglassHalf, faTriangleExclamation, faCircleCheck, faPaperPlane, faFilePdf, faFileImage, faDownload, faPlus, faFileCsv, faRotate, faXmark, faFile, faFileExcel, faSpinner, faMagnifyingGlass, faTableCellsLarge, faTableList, faCalendarDays, faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUp, faClock, faHourglassHalf, faTriangleExclamation, faCircleCheck, faPaperPlane, faDownload, faPlus, faRotate, faXmark, faFile, faFileExcel, faSpinner, faMagnifyingGlass, faTableCellsLarge, faTableList, faCalendarDays, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { GetHistoryUser } from '../model/getHistoryUser';
 import { GetlistArchivos } from '../model/getlistArchivos';
 import ModalUpload from '../ModalsDeSubida/ModalUpload';
@@ -11,6 +11,11 @@ import { AutorizarEnvioCorreo, GetCorreosGuardados } from '../ModalCorreo/contro
 import ModalListaCorreos from '../ModalCorreo/ModalListaCorreos';
 import { TEXTO_ADAPTATIVO, BOTON_BASE, InfoTooltip, fechaDMA } from '../ReporteUI';
 import SelectorTipoArchivo from './SelectorTipoArchivo';
+import { normalizarNomenclatura, agruparPorCategoria, iconoDeExtension } from './gruposArchivos';
+import useMediaQuery from '../../../../../hooks/useMediaQuery';
+
+// Celular en vertical (menos de 768px de ancho) o girado (el alto de un celular no pasa de ~500px).
+const MEDIA_CELULAR = '(max-width: 767px), (pointer: coarse) and (max-height: 500px)';
 
 const EXTENSIONES_IMAGEN = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
 
@@ -19,8 +24,6 @@ const EXTENSIONES_IMAGEN = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
 const PRIORIDAD_CAMO = ['CAMO', 'CAMO ADM'];
 const PRIORIDAD_EMO = ['EMPO', 'EMOA', 'EMOR', 'INFORME EMO'];
 const PRIORIDAD_RX = ['RX CL', 'RX CL2', 'INFORME RADIOGRAFICO', 'RAYOS X TORAX', 'RX TORAX', 'OIT', 'INFORME RADIOGRAFICO 2'];
-
-const normalizarNomenclatura = (texto) => String(texto ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 
 // El EMO que corresponde al tipo de examen va primero (preocupacional → EMPO, anual → EMOA, retiro → EMOR).
 const prioridadEmo = (examen) => {
@@ -45,28 +48,6 @@ const ordenarPorPrioridad = (archivos, examen, nomenclaturaDe) => {
   });
   return [...destacados, ...restantes];
 };
-
-// Grupos del panel "Ver todos". Cada archivo cae en el primer grupo cuya regla coincide con su
-// nomenclatura o con el nombre de su tipo; lo que no coincide con ninguno va a "Otros".
-const GRUPOS_ARCHIVOS = [
-  { id: 'aptitud', titulo: 'Aptitud y EMO', regla: /^(CAMO|EMPO|EMOA|EMOR|INFORME EMO|ANEXO|TEST ALTURA|TEST CALIENTE)\b/ },
-  { id: 'imagenes', titulo: 'Rayos X e imágenes', regla: /^(RX|RAYOS X|INFORME RADIOGRAFICO|OIT|RESMAG)\b|RESONANCIA|RADIOGRAF/ },
-  { id: 'laboratorio', titulo: 'Laboratorio', regla: /^(LABORATORIO|MERCURIO|PLOMO|METALES|EXAMEN DE MANGANESO|MANIPULADOR|COVID)\b|LABORATORIO/ },
-  { id: 'cardio', titulo: 'Cardiología y espirometría', regla: /^(ELECTROCARDIOGRAMA|ESPIROMETRIA|PRUEBA DE ESFUERZO|RIESGO CARDIOVASCULAR|CCV)\b/ },
-  { id: 'psico', titulo: 'Psicología y psicosensométrico', regla: /^(PSICO|INFORME PSICOLOGICO)/ },
-  { id: 'especialidades', titulo: 'Oftalmología y otras especialidades', regla: /^(OFTALMOLOGIA|AUDIOMETRIA|ODONTO)/ },
-  { id: 'interconsultas', titulo: 'Interconsultas', regla: /^INTERCONSULTA/ },
-  { id: 'documentos', titulo: 'Documentos del paciente', regla: /^(DNI|FICHA DE DATOS|DECLARACION|RECETA|LINC|MTR)\b/ },
-];
-const GRUPO_OTROS = { id: 'otros', titulo: 'Otros' };
-
-const grupoDe = (nomenclatura, tipoNombre) => {
-  const textos = [normalizarNomenclatura(nomenclatura), normalizarNomenclatura(tipoNombre)].filter(Boolean);
-  return GRUPOS_ARCHIVOS.find(g => textos.some(t => g.regla.test(t))) ?? GRUPO_OTROS;
-};
-
-// Orden natural: "INTERCONSULTA 2" antes que "INTERCONSULTA 10".
-const compararNatural = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
 
 // Dato de la card de un examen: etiqueta gris arriba y valor debajo.
 // Título de cada bloque: pequeño, en mayúsculas y con color propio para no confundirse con el valor.
@@ -117,8 +98,13 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
   const [busquedaArchivos, setBusquedaArchivos] = useState('');
   const abrirPanelArchivos = (dataItem) => { setBusquedaArchivos(''); setPanelArchivos(dataItem); };
 
-  // Cómo se muestran los exámenes: en cards (por defecto) o en la tabla anterior.
-  const [vista, setVista] = useState('tabla');
+  // Cómo se muestran los exámenes: en tabla (escritorio) o en cards. En celular (también girado) se
+  // pasan a cards solos, porque la tabla de 13 columnas no cabe; después el usuario puede cambiarla a mano.
+  const esCelular = useMediaQuery(MEDIA_CELULAR);
+  const [vista, setVista] = useState(esCelular ? 'cards' : 'tabla');
+  useEffect(() => {
+    setVista(esCelular ? 'cards' : 'tabla');
+  }, [esCelular]);
 
   const [correosPendientesYEnviados, setCorreosPendientesYEnviados] = useState([])
 
@@ -255,15 +241,8 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
   const infoArchivo = (readItem) => {
     const tipo = tipoDeArchivo(readItem);
     const extension = String(tipo?.extension || String(readItem.nombreArchivo ?? '').split('.').pop() || '').toLowerCase();
-    const icono = extension === 'pdf'
-      ? faFilePdf
-      : ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)
-        ? faFileImage
-        : ['xlsx', 'xls', 'csv'].includes(extension)
-          ? faFileCsv
-          : faFile;
     return {
-      icono,
+      icono: iconoDeExtension(extension),
       color: tipo?.codigo || '#64748b',
       nomenclatura: readItem.nomenclatura || tipo?.nomenclatura || '',
       tipoNombre: tipo?.nombre || '',
@@ -542,19 +521,11 @@ const Modal = ({ closeModal, archivosList, openModalCorreo, openModalEditCorreo,
 
   // Agrupa los archivos por categoría (en el orden de GRUPOS_ARCHIVOS, "Otros" al final) y los ordena
   // alfabéticamente dentro de cada grupo. Los grupos sin archivos no se devuelven.
-  const agruparArchivos = (archivos) => {
-    const porGrupo = new Map([...GRUPOS_ARCHIVOS, GRUPO_OTROS].map(g => [g.id, { grupo: g, items: [] }]));
-    archivos.forEach(readItem => {
-      const info = infoArchivo(readItem);
-      porGrupo.get(grupoDe(info.nomenclatura, info.tipoNombre).id).items.push({ readItem, info });
-    });
-    return [...porGrupo.values()]
-      .filter(g => g.items.length > 0)
-      .map(g => ({
-        ...g,
-        items: g.items.sort((a, b) => compararNatural(a.info.nomenclatura || a.info.tipoNombre, b.info.nomenclatura || b.info.tipoNombre)),
-      }));
-  };
+  const agruparArchivos = (archivos) => agruparPorCategoria(
+    archivos.map(readItem => ({ readItem, info: infoArchivo(readItem) })),
+    ({ info }) => ({ nomenclatura: info.nomenclatura, nombre: info.tipoNombre }),
+    ({ info }) => info.nomenclatura || info.tipoNombre,
+  );
 
   // Fila del panel "Ver todos": fondo neutro, el color del tipo solo en el ícono, y debajo el nombre del archivo.
   const renderFilaArchivo = (hc, readItem, info) => {
