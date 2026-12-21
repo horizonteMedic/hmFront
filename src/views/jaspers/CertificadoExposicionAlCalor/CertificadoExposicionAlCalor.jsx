@@ -277,9 +277,6 @@ export default async function CertificadoExposicionAlCalor(data = {}, docExisten
     drawCell("Nivel de Estudio:", datosFinales.nivelEstudio, TX + lnw, TW / 3, y, true);
     y += FH;
 
-    drawFullRow("Ocupación:", datosFinales.ocupacionActual, TX, TW, y);
-    y += FH;
-
     drawFullRow("Cargo:", datosFinales.puestoPostula, TX, TW, y);
     y += FH;
 

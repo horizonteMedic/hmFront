@@ -157,18 +157,6 @@ const drawPatientData = (doc, datos = {}) => {
   doc.text(fechaNac, tablaInicioX + 165, yPos + 3.5);
   yPos += filaAltura;
 
-  // Fila 3: Ocupación
-  doc.rect(tablaInicioX, yPos, tablaAncho, filaAltura);
-  doc.line(tablaInicioX, yPos, tablaInicioX, yPos + filaAltura);
-  doc.line(tablaInicioX + tablaAncho, yPos, tablaInicioX + tablaAncho, yPos + filaAltura);
-  doc.line(tablaInicioX, yPos, tablaInicioX + tablaAncho, yPos);
-  doc.line(tablaInicioX, yPos + filaAltura, tablaInicioX + tablaAncho, yPos + filaAltura);
-  doc.setFont("helvetica", "bold").setFontSize(8);
-  doc.text("Ocupación:", tablaInicioX + 2, yPos + 3.5);
-  doc.setFont("helvetica", "normal").setFontSize(8);
-  doc.text(ocupacion, tablaInicioX + 24, yPos + 3.5);
-  yPos += filaAltura;
-
   // Fila 4: Área | Empresa
   doc.rect(tablaInicioX, yPos, tablaAncho, filaAltura);
   doc.line(tablaInicioX, yPos, tablaInicioX, yPos + filaAltura);

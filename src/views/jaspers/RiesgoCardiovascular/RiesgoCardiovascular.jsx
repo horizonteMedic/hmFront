@@ -70,7 +70,6 @@ const drawPatientData = (doc, datos = {}) => {
       : datos.sexoPaciente === "M"
         ? "MASCULINO"
         : String(datos.sexo || "");
-  const ocupacionTexto = String(datos.ocupacionPaciente || datos.ocupacion || "").trim();
   const areaTexto = String(datos.areaPaciente || datos.area || "").trim();
 
   const col1X = tablaInicioX;
@@ -182,21 +181,15 @@ const drawPatientData = (doc, datos = {}) => {
   }
 
   {
-    const ocupX = tablaInicioX + 25;
-    const nivelX = tablaInicioX + 125;
-    const ocup = ocupacionTexto || areaTexto;
+    const nivelX = tablaInicioX + 35;
     const nivel = String(datos.nivelEstudios || datos.nivelEstudioPaciente || "");
     doc.setFont(config.font, "normal").setFontSize(9);
-    const ocupLines = splitToLines(ocup, col3X - paddingR - ocupX);
     const nivelLines = splitToLines(nivel, colRX - paddingR - nivelX);
-    const rowH = calcRowHeight(Math.max(ocupLines.length, nivelLines.length));
+    const rowH = calcRowHeight(nivelLines.length);
     doc.rect(tablaInicioX, yPos, tablaAncho, rowH);
-    doc.line(col3X, yPos, col3X, yPos + rowH);
     doc.setFont(config.font, "bold").setFontSize(9);
-    doc.text("Ocupación:", tablaInicioX + 2, yPos + firstLineOffset);
-    doc.text("Nivel de Estudio:", tablaInicioX + 92, yPos + firstLineOffset);
+    doc.text("Nivel de Estudio:", tablaInicioX + 2, yPos + firstLineOffset);
     doc.setFont(config.font, "normal").setFontSize(9);
-    drawLines(ocupLines, ocupX, yPos + firstLineOffset);
     drawLines(nivelLines, nivelX, yPos + firstLineOffset);
     yPos += rowH;
   }
@@ -205,7 +198,7 @@ const drawPatientData = (doc, datos = {}) => {
     const cargoX = tablaInicioX + 18;
     const areaX = tablaInicioX + 105;
     const cargo = String(datos.cargoDesempenar || datos.cargoPaciente || "");
-    const area = areaTexto || ocupacionTexto;
+    const area = areaTexto;
     doc.setFont(config.font, "normal").setFontSize(9);
     const cargoLines = splitToLines(cargo, col3X - paddingR - cargoX);
     const areaLines = splitToLines(area, colRX - paddingR - areaX);

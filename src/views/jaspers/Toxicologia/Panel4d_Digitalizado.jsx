@@ -166,12 +166,6 @@ const drawPatientData = (doc, datos = {}) => {
 
   // Fila 6: Ocupación (fila completa)
   const ocupacion = datos.ocupacionPaciente || datos.ocupacion || datos.areaO || '';
-  doc.rect(tablaInicioX, yPos, tablaAncho, filaAltura);
-  doc.setFont("helvetica", "bold");
-  doc.text("Ocupación:", tablaInicioX + 2, yPos + 3.5);
-  doc.setFont("helvetica", "normal");
-  doc.text(ocupacion, tablaInicioX + 25, yPos + 3.5);
-  yPos += filaAltura;
 
   // Fila 7: Cargo (fila completa)
   const cargo = datos.cargoPaciente || datos.cargo || datos.cargoDesempenar || '';
