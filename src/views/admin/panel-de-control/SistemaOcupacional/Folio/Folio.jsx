@@ -78,7 +78,8 @@ const ExamenesListCAMPANA = buildExamenesList([ // Campaña
 ]);
 
 const ExamenesListCOMPLETO_BASE = [ // Completo
-    "RESUMEN_MEDICO_PODEROSA",                 // 1
+    "CONSENT_REG_ENTREGA_RESULTADOS_EMO",      // 1
+    "RESUMEN_MEDICO_PODEROSA",
     "RESUMEN_MEDICO_ANEXO_02",
     "CONSTANCIA_EXAMEN_MEDICO_OCUPACIONAL",    // 2
     "CERTIFICADO_APTITUD_ANEXO_16",  // 3
