@@ -263,9 +263,8 @@ export default async function CAMO_Administrativo2(data = {}, docExistente = nul
   // Nueva distribución: EMPRESA (fila 5) y CONTRATISTA (fila 6) ocupan cada una una fila completa
   const alturaFila5 = calcularAlturaTexto(datosFinales.empresa, 160); // EMPRESA a todo el ancho
   const alturaFila6 = calcularAlturaTexto(datosFinales.contratista, 160); // CONTRATISTA a todo el ancho
-  // PUESTO y OCUPACIÓN: cada uno en fila completa
+  // PUESTO: fila completa
   const alturaFila7 = calcularAlturaTexto(datosFinales.puestoPostula, 160); // PUESTO a todo el ancho
-  const alturaFila8 = calcularAlturaTexto(datosFinales.ocupacionActual, 160); // OCUPACIÓN a todo el ancho
 
   // Dibujar líneas de la tabla con alturas dinámicas
   let yActual = tablaInicioY;
@@ -297,10 +296,6 @@ export default async function CAMO_Administrativo2(data = {}, docExistente = nul
   // Línea después de fila 6
   doc.line(tablaInicioX, yActual, tablaInicioX + tablaAncho, yActual);
   yActual += alturaFila7;
-
-  // Línea después de fila 7
-  doc.line(tablaInicioX, yActual, tablaInicioX + tablaAncho, yActual);
-  yActual += alturaFila8;
 
   // Línea inferior
   doc.line(tablaInicioX, yActual, tablaInicioX + tablaAncho, yActual);
@@ -348,9 +343,6 @@ export default async function CAMO_Administrativo2(data = {}, docExistente = nul
   doc.line(tablaInicioX + tablaAncho, yPos, tablaInicioX + tablaAncho, yPos + alturaFila7); // Línea derecha
   yPos += alturaFila7;
 
-  // Octava fila (OCUPACIÓN) - sin división vertical
-  doc.line(tablaInicioX, yPos, tablaInicioX, yPos + alturaFila8); // Línea izquierda
-  doc.line(tablaInicioX + tablaAncho, yPos, tablaInicioX + tablaAncho, yPos + alturaFila8); // Línea derecha
 
   // === CONTENIDO DE LA TABLA ===
 
@@ -419,12 +411,6 @@ export default async function CAMO_Administrativo2(data = {}, docExistente = nul
   dibujarTextoConSaltoLinea(datosFinales.puestoPostula, tablaInicioX + 35, yTexto + 4, 160);
   yTexto += alturaFila7;
 
-  // Octava fila: Ocupación Actual (fila completa)
-  doc.setFont("helvetica", "bold").setFontSize(8);
-  doc.text("OCUPACIÓN :", tablaInicioX + 2, yTexto + 4);
-  doc.setFont("helvetica", "normal").setFontSize(8);
-  dibujarTextoConSaltoLinea(datosFinales.ocupacionActual, tablaInicioX + 27, yTexto + 4, 160);
-  yTexto += alturaFila8;
 
 
   yTexto += 4; // Espacio después de la fecha
