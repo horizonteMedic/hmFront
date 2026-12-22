@@ -1,5 +1,5 @@
 // Reglas de la carga masiva que se validan en el front antes de enviar.
-export const EXTENSIONES_PERMITIDAS = ['pdf', 'jpg', 'jpeg', 'png'];
+export const EXTENSIONES_PERMITIDAS = ['pdf', 'jpg', 'jpeg', 'png', 'xlsx'];
 export const MAX_MB_ARCHIVO = 20;
 export const MAX_ARCHIVOS_POR_ENVIO = 50;
 // El backend de pruebas devolvió 502 con envíos de 27 MB y 79 MB, por eso cada grupo se mantiene pequeño.
@@ -22,7 +22,8 @@ const motivoDeRechazo = (file) => {
 
 export const clasificarArchivos = (fileList) =>
   Array.from(fileList)
-    .filter((file) => !ARCHIVOS_DE_SISTEMA.includes(file.name.toLowerCase()))
+    // "~$..." es el temporal que deja Excel mientras el libro está abierto
+    .filter((file) => !ARCHIVOS_DE_SISTEMA.includes(file.name.toLowerCase()) && !file.name.startsWith('~$'))
     .map((file, index) => ({
       orden: index + 1,
       file,
