@@ -12,9 +12,9 @@ export const fechaDMA = (fecha) => {
 
 // Ícono "i" que muestra el texto al pasar el mouse o al enfocarlo con el teclado.
 // Por defecto es para cabeceras oscuras; con `claro` se usa sobre fondos claros (p. ej. dentro de una celda).
-export const InfoTooltip = ({ texto, claro = false }) => (
+export const InfoTooltip = ({ texto, claro = false, derecha = false }) => (
   <span
-    className={`group/info relative inline-flex shrink-0 align-middle outline-none ${claro ? '' : 'ml-1.5'}`}
+    className="group/info relative ml-1.5 inline-flex shrink-0 align-middle outline-none"
     tabIndex={0}
     aria-label={texto}
     onClick={(e) => e.stopPropagation()}
@@ -27,7 +27,7 @@ export const InfoTooltip = ({ texto, claro = false }) => (
     />
     <span
       role="tooltip"
-      className={`pointer-events-none absolute top-full z-30 mt-2 hidden w-56 whitespace-normal rounded-md border border-gray-300 bg-white px-3 py-2 text-left font-normal normal-case text-gray-800 shadow-lg group-hover/info:block group-focus/info:block ${claro ? 'left-0' : 'right-0'}`}
+      className={`pointer-events-none absolute top-full z-30 mt-2 hidden w-56 whitespace-normal rounded-md border border-gray-300 bg-white px-3 py-2 text-left font-normal normal-case text-gray-800 shadow-lg group-hover/info:block group-focus/info:block ${claro && !derecha ? 'left-0' : 'right-0'}`}
     >
       {texto}
     </span>

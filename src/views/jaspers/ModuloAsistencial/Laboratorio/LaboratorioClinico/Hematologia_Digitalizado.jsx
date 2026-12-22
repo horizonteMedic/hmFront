@@ -113,10 +113,6 @@ export default async function Hematologia_Digitalizado(data = {}, docExistente =
   dibujarEtiquetaValor("Fecha Nac.:", datosReales.fechaNacimiento, 92, 115, yPos);
   yPos += filaAltura;
 
-  dibujarFilaCeldas(yPos);
-  dibujarEtiquetaValor("Ocupación:", datosReales.ocupacion, 2, 25, yPos);
-  yPos += filaAltura;
-
   yPos += 10;
 
   // === SECCIÓN: HEMOGRAMA ===

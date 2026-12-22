@@ -111,10 +111,9 @@ export default async function LaboratorioClinico_Digitalizado(data = {}, docExis
   dibujarEtiquetaValor("Estado Civil:", datosReales.estadoCivil, 102, 125, yPos);
   yPos += filaAltura;
 
-  // Cuarta fila: Nivel de Estudio, Ocupación (2 columnas)
-  dibujarFilaCeldas(yPos, [100]);
+  // Cuarta fila: Nivel de Estudio (fila completa)
+  dibujarFilaCeldas(yPos);
   dibujarEtiquetaValor("Nivel de Estudio:", datosReales.nivelEstudio, 2, 32, yPos);
-  dibujarEtiquetaValor("Ocupación:", datosReales.ocupacion, 102, 125, yPos);
   yPos += filaAltura;
 
   // === SECCIÓN 2: HEMATOLOGÍA ===

@@ -52,10 +52,12 @@ export default function RegistroOrdenesExamen() {
                 const nuevas = { ...previas };
                 filasNuevas.forEach((fila) => {
                     if (nuevas[fila.clave]) return; // no pisa lo que ya eligió o borró el usuario
-                    const opciones = resultado.filter((item) => item.norden && String(item.dni) === fila.documentoLimpio);
+                    // Del mayor al menor: con varias opciones se selecciona el norden mayor (el usuario puede cambiarlo)
+                    const opciones = resultado
+                        .filter((item) => item.norden && String(item.dni) === fila.documentoLimpio)
+                        .sort((a, b) => b.norden - a.norden);
                     if (!opciones.length) return;
-                    // Con varias opciones el usuario debe elegir una
-                    nuevas[fila.clave] = { seleccion: opciones.length === 1 ? opciones[0] : null, auto: true, opciones };
+                    nuevas[fila.clave] = { seleccion: opciones[0], auto: true, opciones };
                 });
                 return nuevas;
             });
