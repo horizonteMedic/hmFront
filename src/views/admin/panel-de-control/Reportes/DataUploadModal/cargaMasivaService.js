@@ -44,7 +44,12 @@ export const consultarLote = (loteId, token, { incluirErrores, signal } = {}) =>
 
 export const cerrarLote = (loteId, token) => pedir(`/lotes/${loteId}/cerrar`, token, { method: 'POST' });
 
-export const listarLotes = (filtros, token, signal) => pedir(`/lotes${query(filtros)}`, token, { signal });
+// desde y hasta son obligatorios; usuario es opcional. Devuelve la lista completa, y aquí se llama
+// loteId a idHistorialCarga, que es el número con el que se consulta el detalle.
+export const listarHistorial = async (filtros, token, signal) => {
+  const lista = await pedir(`/reporte-historial${query(filtros)}`, token, { signal });
+  return lista.map((item) => ({ ...item, loteId: item.idHistorialCarga }));
+};
 
 export const listarErrores = (filtros, token, signal) => pedir(`/errores${query(filtros)}`, token, { signal });
 

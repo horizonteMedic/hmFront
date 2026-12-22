@@ -9,6 +9,8 @@ export default async function CAMO_Administrativo16_MARSA(data = {}, docExistent
   const doc = docExistente || new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const pageW = doc.internal.pageSize.getWidth();
   let numeroPagina = numeroPaginaInicial;
+  // Examen anual: "Puesto al que postula" pasa a "Puesto de trabajo"
+  const esAnual = String(data.nombreExamen ?? "").toUpperCase().includes("ANUAL");
 
   const Recomendaciones2 = data.recomendaciones ? data.recomendaciones.split('\n').filter(rec => rec.trim() !== '') : [];
 
@@ -23,7 +25,6 @@ export default async function CAMO_Administrativo16_MARSA(data = {}, docExistent
     empresa: String(data.empresa ?? ""),
     contratista: String(data.contrata ?? ""),
     puestoPostula: String(data.cargoPaciente ?? ""),
-    ocupacionActual: String(data.ocupacionPaciente ?? ""),
     fechaExamen: formatearFechaCorta(data.fechaDesde ?? ""),
     color: data.color || 1,
     codigoColor: data.codigoColor || "",
@@ -310,17 +311,12 @@ export default async function CAMO_Administrativo16_MARSA(data = {}, docExistent
   doc.text(data.fechaNacimientoPaciente || "", divCol + 24, yPos2 + 4);
   yPos2 += filaDP;
 
-  // --- Nivel de Estudio | Ocupación ---
+  // --- Nivel de Estudio (fila completa; la Ocupación se eliminó) ---
   doc.rect(x2, yPos2, ancho2, filaDP);
-  doc.line(divCol, yPos2, divCol, yPos2 + filaDP);
   doc.setFont("helvetica", "bold").setFontSize(8);
   doc.text("Nivel de Estudio:", x2 + 2, yPos2 + 4);
   doc.setFont("helvetica", "normal").setFontSize(8);
   doc.text(data.nivelEstudioPaciente || "", x2 + 36, yPos2 + 4);
-  doc.setFont("helvetica", "bold").setFontSize(8);
-  doc.text("Ocupación:", divCol + 2, yPos2 + 4);
-  doc.setFont("helvetica", "normal").setFontSize(8);
-  doc.text(data.ocupacionPaciente || "", divCol + 22, yPos2 + 4);
   yPos2 += filaDP;
 
   // --- Cargo (fila completa) ---
@@ -411,12 +407,14 @@ export default async function CAMO_Administrativo16_MARSA(data = {}, docExistent
   });
   yPos2 += altCheckboxes;
 
-  // --- Puesto al que postula ---
+  // --- Puesto al que postula (examen anual: Puesto de trabajo) ---
   doc.rect(x2, yPos2, ancho2, filaDP);
+  const etiquetaPuesto = esAnual ? "Puesto de trabajo:" : "Puesto al que postula:";
   doc.setFont("helvetica", "bold").setFontSize(8);
-  doc.text("Puesto al que postula:", x2 + 2, yPos2 + 4);
+  doc.text(etiquetaPuesto, x2 + 2, yPos2 + 4);
+  const xValorPuesto = esAnual ? x2 + 2 + doc.getTextWidth(etiquetaPuesto) + 3 : x2 + 46;
   doc.setFont("helvetica", "normal").setFontSize(8);
-  doc.text(data.cargoPaciente || "", x2 + 46, yPos2 + 4);
+  doc.text(data.cargoPaciente || "", xValorPuesto, yPos2 + 4);
   yPos2 += filaDP;
 
   // --- Puesto actual ---

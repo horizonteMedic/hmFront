@@ -78,7 +78,8 @@ const ExamenesListCAMPANA = buildExamenesList([ // Campaña
 ]);
 
 const ExamenesListCOMPLETO_BASE = [ // Completo
-    "RESUMEN_MEDICO_PODEROSA",                 // 1
+    "CONSENT_REG_ENTREGA_RESULTADOS_EMO",      // 1
+    "RESUMEN_MEDICO_PODEROSA",
     "RESUMEN_MEDICO_ANEXO_02",
     "CONSTANCIA_EXAMEN_MEDICO_OCUPACIONAL",    // 2
     "CERTIFICADO_APTITUD_ANEXO_16",  // 3
@@ -1118,7 +1119,7 @@ const Folio = () => {
                         ))}
                     </select>
                 </div>
-                {selectedSede && selectedSede == "CMPA" && <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4">
                     <InputTextOneLine
                         label="Fecha Personalizada"
                         name="fechaPersonalizada"
@@ -1141,7 +1142,7 @@ const Folio = () => {
                             ? (form.diasVencimientoPersonalizado ? `Vence en ${form.diasVencimientoPersonalizado} día(s)` : "Vence en 1 año (por defecto)")
                             : "Opcional: reemplaza la fecha de todos los exámenes al generar el folio"}
                     </span> */}
-                </div>}
+                </div>
 
                 <div className="w-full flex  justify-between items-center px-2">
                     <div className="flex items-center gap-2">

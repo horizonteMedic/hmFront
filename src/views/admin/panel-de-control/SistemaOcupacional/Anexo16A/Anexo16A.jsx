@@ -382,6 +382,43 @@ export default function Anexo16A({ nOrdenInicial, onGuardado }) {
                     onChange={handleRadioButtonBoolean}
                   />
                 </div>
+                {/* Solo MARSA: mal de altura */}
+                {esMarsa && (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span>¿Alguna vez te han diagnosticado mal de altura?</span>
+                      <InputsBooleanRadioGroup
+                        name="diagnosticoMalAltura"
+                        value={form?.diagnosticoMalAltura ?? false}
+                        onChange={(e, value) => {
+                          if (value == false)
+                            setForm(prev => ({ ...prev, detalleMalAltura: "" }));
+                          handleRadioButtonBoolean(e, value)
+                        }}
+                      />
+                    </div>
+                    <span className="block text-gray-500">
+                      Si la respuesta es «SI», indique la fecha, lugar y altitud donde fue diagnosticado.
+                    </span>
+                    <InputTextOneLine
+                      label="Detalle"
+                      name="detalleMalAltura"
+                      value={form?.detalleMalAltura ?? ""}
+                      onChange={handleChange}
+                      disabled={!form?.diagnosticoMalAltura}
+                    />
+                    <span className="block">
+                      Fecha del último viaje a una zona de altitud mayor a 2500 msnm
+                    </span>
+                    <InputTextOneLine
+                      label="Fecha"
+                      name="fechaUltimoViajeAltura"
+                      type="date"
+                      value={form?.fechaUltimoViajeAltura ?? ""}
+                      onChange={handleChangeSimple}
+                    />
+                  </>
+                )}
                 <div className="flex items-center justify-between">
                   <span >Alergias</span>
                   <InputsBooleanRadioGroup
@@ -406,6 +443,32 @@ export default function Anexo16A({ nOrdenInicial, onGuardado }) {
               </div>
             </div>
           </div>
+
+          {/* Solo MARSA: instalaciones para las que es apto (una sola opción; se puede desmarcar) */}
+          {esMarsa && (
+            <div className="bg-white border border-gray-200 rounded-lg p-3">
+              <h4 className="font-semibold text-gray-800 mb-3">
+                Por el presente, certifico que él/ella se encuentra APTO/A para visitar:
+              </h4>
+              <div className="space-y-2">
+                {[
+                  { valor: "ALTURA_Y_NIVEL_MAR", texto: "Las instalaciones de MARSA en altura geográfica (3500 msnm) y a nivel del mar" },
+                  { valor: "SOLO_NIVEL_MAR", texto: "Las instalaciones de MARSA sólo a nivel del mar" },
+                ].map(({ valor, texto }) => (
+                  <InputCheckbox
+                    key={valor}
+                    label={texto}
+                    name="aptoInstalacionesMarsa"
+                    checked={form?.aptoInstalacionesMarsa === valor}
+                    onChange={(e) => {
+                      const { checked } = e.target;
+                      setForm(prev => ({ ...prev, aptoInstalacionesMarsa: checked ? valor : "" }));
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Recomendaciones y Observaciones en dos columnas */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

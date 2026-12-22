@@ -1029,13 +1029,18 @@ export default async function Certificaciondeconduccion_Digitalizado(data = {}, 
 
     doc.setFont("helvetica", "bold").setFontSize(8);
     doc.text("FECHA", tablaInicioX + 2, yPos + 3);
-    doc.text("VÁLIDO HASTA", tablaInicioX + 97, yPos + 3);
+    // "VÁLIDO HASTA" y su fecha no aparecen si es NO APTO
+    if (!datosFinales.conclusionNoApto) {
+      doc.text("VÁLIDO HASTA", tablaInicioX + 97, yPos + 3);
+    }
     doc.setFont("helvetica", "normal").setFontSize(7);
 
     // Valores
     doc.setFont("helvetica", "normal").setFontSize(8);
     doc.text(datosFinales.conclusionDesde || "", tablaInicioX + 30, yPos + 3);
-    doc.text(datosFinales.conclusionHasta || "", tablaInicioX + 150, yPos + 3);
+    if (!datosFinales.conclusionNoApto) {
+      doc.text(datosFinales.conclusionHasta || "", tablaInicioX + 150, yPos + 3);
+    }
 
     yPos += alturaFilaPsicosensometrico;
 
@@ -1085,9 +1090,11 @@ export default async function Certificaciondeconduccion_Digitalizado(data = {}, 
     doc.text("Desde:", posDesde + 2, yPos + 3);
     doc.text(datosFinales.conclusionDesde || "", posDesde + 15, yPos + 3);
 
-    // Columna 2: Hasta
-    doc.text("Hasta:", posHasta + 2, yPos + 3);
-    doc.text(datosFinales.conclusionHasta || "", posHasta + 15, yPos + 3);
+    // Columna 2: Hasta (no aparece si es NO APTO)
+    if (!datosFinales.conclusionNoApto) {
+      doc.text("Hasta:", posHasta + 2, yPos + 3);
+      doc.text(datosFinales.conclusionHasta || "", posHasta + 15, yPos + 3);
+    }
 
     // Columna 3: Apto (más estrecho)
     doc.text("Apto", posApto + 3, yPos + 3);

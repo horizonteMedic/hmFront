@@ -47,7 +47,7 @@ const DetalleLote = ({ loteId, token, onVolver }) => {
   const descargarPDF = async () => {
     setGenerandoPDF(true);
     try {
-      await descargarReporteLote(loteId, token);
+      await descargarReporteLote(lote, token);
     } catch (err) {
       Swal.fire('Error', `No se pudo generar el reporte. ${err.message}`, 'error');
     } finally {

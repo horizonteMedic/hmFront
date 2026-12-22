@@ -55,6 +55,7 @@ const protectedRoutes = {
   '/valorizacion': "Valorizacion",
   '/ModuloAsistencial': "Modulo Asistencial",
   '/ModuloSalud': "Modulo Salud",
+  '/ModuloContabilidad': "Modulo Contabilidad",
   '/AuditoriaProtocolos': "Auditoria Protocolos",
 };
 

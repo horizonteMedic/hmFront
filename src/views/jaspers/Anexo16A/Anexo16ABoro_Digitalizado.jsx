@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import { formatearFechaCorta } from "../../utils/formatDateUtils";
-import { getSign, convertirGenero } from "../../utils/helpers";
+import { getSign, convertirGenero, siNoABooleano } from "../../utils/helpers";
+import { esEmpresaMarsa } from "../../utils/declaracionJuradaSaludUtils";
 import { resolverEmpresaContratistaBoroo } from "../../utils/functionUtils";
 import { normalizeList } from "../../utils/listUtils";
 import drawColorBox from '../components/ColorBox.jsx';
@@ -39,6 +40,9 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
       talla: String(data.tallaTriaje_talla || "")
     },
     condiciones: {
+      // Solo MARSA. El backend los devuelve como texto («SI»/«NO»); sin valor quedan null: no se marca ni SI ni NO.
+      anemiaPolicitemia: siNoABooleano(data.anemiaPolicitemia),
+      diagnosticoMalAltura: siNoABooleano(data.diagnosticoMalAltura),
       cirugiaMayor: data.cirujiaMayorRecienteSiAnexo16a_si1 === true,
       desordenesCoagulacion: data.desordenCoagulacionSiAnexo16a_si2 === true,
       diabetes: data.diabetesMellitusSiAnexo16a_si3 === true,
@@ -55,6 +59,9 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
       alergias: data.alergiasSiAnexo16a_si15 === true,
       otraCondicion: data.otraCondicionMedicaSiAnexo16a_si14 === true
     },
+    detalleMalAltura: data.detalleMalAltura || "",
+    fechaUltimoViajeAltura: formatearFechaCorta(data.fechaUltimoViajeAltura || ""),
+    aptoInstalacionesMarsa: data.aptoInstalacionesMarsa || "",
     medicacionActual: data.medicacionActualAnexo16a_m_actual || "",
     fur: data.furDescripcionAnexo16a_txtfur || "",
     observaciones: data.observacionesAnexo16a_observaciones || "",
@@ -92,6 +99,8 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
   const datosFinales = datosReales;
 
   const { esBoroo, empresaTexto } = resolverEmpresaContratistaBoroo(datosFinales.empresa, datosFinales.contrata);
+
+  const esMARSA = esEmpresaMarsa(datosFinales.empresa);
 
   // Header reutilizable (similar a FichaDetencionSAS_boro_Digitalizado.jsx)
   const drawHeader = async (pageNumber) => {
@@ -231,6 +240,31 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
     doc.text(titulo, tablaInicioX + 2, yPos + 3);
 
     return yPos + alturaHeader;
+  };
+
+  // Solo MARSA (sin pie, para que entre en una hoja): si el bloque que sigue no cabe, pasa a la siguiente
+  const saltarSiNoCabe = async (alturaNecesaria) => {
+    const limiteContenido = doc.internal.pageSize.getHeight() - 3;
+    if (!esMARSA || yPos + alturaNecesaria <= limiteContenido) return;
+    doc.addPage();
+    numeroPagina++;
+    await drawHeader(numeroPagina);
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.2);
+    doc.setTextColor(0, 0, 0);
+    doc.setFont("helvetica", "normal").setFontSize(8);
+    yPos = 35;
+  };
+
+  // Imagen de firma o huella del trabajador
+  const dibujarImagen = (tipo, x, y, ancho, alto) => {
+    const url = getSign(data, tipo);
+    if (!url) return;
+    try {
+      doc.addImage(url, "PNG", x, y, ancho, alto);
+    } catch (error) {
+      console.log("Error cargando " + tipo + " del trabajador:", error);
+    }
   };
 
   // === SECCIÓN 1: DATOS PERSONALES ===
@@ -461,6 +495,7 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
 
   // Lista de condiciones médicas
   const condiciones = [
+    ...(esMARSA ? [{ texto: "Anemia o policitemia", campo: "anemiaPolicitemia" }] : []),
     { texto: "Cirugía mayor reciente", campo: "cirugiaMayor" },
     { texto: "Desórdenes de la coagulación, trombosis, etc.", campo: "desordenesCoagulacion" },
     { texto: "Diabetes Mellitus", campo: "diabetes" },
@@ -475,7 +510,8 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
     { texto: "Problemas Digestivos: úlcera péptica, hepatitis, etc.", campo: "problemasDigestivos" },
     { texto: "Apnea del Sueño", campo: "apneaSueño" },
     { texto: "Alergias", campo: "alergias" },
-    { texto: "Otra condición médica importante", campo: "otraCondicion" }
+    { texto: "Otra condición médica importante", campo: "otraCondicion" },
+    ...(esMARSA ? [{ texto: "¿Alguna vez te han diagnosticado mal de altura?", campo: "diagnosticoMalAltura" }] : [])
   ];
 
   const leftMargin = 10;
@@ -488,7 +524,8 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
 
   condiciones.forEach((condicion) => {
     let textoDividido = doc.splitTextToSize(condicion.texto, colTexto - 4);
-    let altura = textoDividido.length * 3 + 2;
+    // MARSA lleva más filas: se compactan para que todo entre en la hoja
+    let altura = textoDividido.length * 3 + (esMARSA ? 1 : 2);
 
     // Líneas de la fila
     doc.line(leftMargin, yPos, leftMargin + colTexto + colNo + colSi, yPos); // Superior
@@ -500,7 +537,7 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
 
     // Texto
     doc.setTextColor(0, 0, 0);
-    doc.text(textoDividido, leftMargin + 2, yPos + 3);
+    doc.text(textoDividido, leftMargin + 2, yPos + (esMARSA ? 2.9 : 3));
 
     // NO
     if (datosFinales.condiciones[condicion.campo] === false) {
@@ -526,7 +563,68 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
     yPos += altura;
   });
 
+  // Solo MARSA: detalle del mal de altura (pregunta a la izquierda, respuesta a la derecha)
+  if (esMARSA) {
+    const anchoPregunta = 80;
+    const pregunta = doc.splitTextToSize(
+      "Si la respuesta a la pregunta anterior es “SI”, indique la fecha, lugar y geografía altitudinal donde fue diagnosticado con mal de altura.",
+      anchoPregunta - 4
+    );
+    const respuesta = doc.splitTextToSize(String(datosFinales.detalleMalAltura), tablaAncho - anchoPregunta - 4);
+    const altura = Math.max(pregunta.length, respuesta.length) * 3 + 2;
+
+    doc.rect(tablaInicioX, yPos, anchoPregunta, altura);
+    doc.rect(tablaInicioX + anchoPregunta, yPos, tablaAncho - anchoPregunta, altura);
+    doc.text(pregunta, tablaInicioX + 2, yPos + 3);
+    doc.text(respuesta, tablaInicioX + anchoPregunta + 2, yPos + 3);
+
+    yPos += altura;
+
+    // Fecha del último viaje a gran altitud
+    doc.rect(tablaInicioX, yPos, tablaAncho, filaAltura);
+    doc.text(
+      "Fecha del último viaje a una zona de altitud geográfica mayor a 2500 metros sobre el nivel del mar (msnm).: " +
+      datosFinales.fechaUltimoViajeAltura,
+      tablaInicioX + 2, yPos + 3.5
+    );
+    yPos += filaAltura;
+
+    // Declaración del examinado: texto y rótulo a la izquierda, firma al centro y huella a la derecha
+    const anchoDeclaracion = 152;
+    const anchoRotulo = anchoDeclaracion / 2;
+    const altoTexto = 8;
+    const altoFirma = 18;
+    await saltarSiNoCabe(altoTexto + altoFirma);
+
+    doc.setFillColor(196, 196, 196);
+    doc.rect(tablaInicioX, yPos, anchoDeclaracion, altoTexto, "FD");
+    doc.rect(tablaInicioX, yPos + altoTexto, anchoRotulo, altoFirma);
+    doc.rect(tablaInicioX + anchoRotulo, yPos + altoTexto, anchoRotulo, altoFirma);
+    doc.rect(tablaInicioX + anchoDeclaracion, yPos, tablaAncho - anchoDeclaracion, altoTexto + altoFirma);
+
+    doc.setFont("helvetica", "normal").setFontSize(8);
+    doc.text(
+      doc.splitTextToSize(
+        "Declaro que las respuestas aquí dadas son verdaderas y soy consciente de que ocultar o falsificar información puede causarme daño, por lo que asumo toda la responsabilidad por ello.",
+        anchoDeclaracion - 4
+      ),
+      tablaInicioX + 2, yPos + 3
+    );
+    doc.setFont("helvetica", "bold");
+    doc.text(
+      doc.splitTextToSize("Firma y huella digital del examinado que confirma su declaración.", anchoRotulo - 8),
+      tablaInicioX + anchoRotulo / 2, yPos + altoTexto + 4, { align: "center" }
+    );
+    doc.setFont("helvetica", "normal");
+
+    dibujarImagen("FIRMAP", tablaInicioX + anchoRotulo + (anchoRotulo - 27) / 2, yPos + altoTexto + 1.5, 27, 15);
+    dibujarImagen("HUELLA", tablaInicioX + anchoDeclaracion + (tablaAncho - anchoDeclaracion - 14) / 2, yPos + 2, 14, 22);
+
+    yPos += altoTexto + altoFirma;
+  }
+
   // === USO DE MEDICACIÓN ===
+  await saltarSiNoCabe(15);
   // Header de medicación
   yPos = dibujarHeaderSeccion("Uso de medicación Actual:", yPos, filaAltura);
 
@@ -573,6 +671,7 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
   yPos += alturaFilaMedicacion;
 
   // === SECCIÓN 4: LABORATORIO ===
+  await saltarSiNoCabe(filaAltura * 3);
   // Header de laboratorio
   yPos = dibujarHeaderSeccion("4. LABORATORIO", yPos, filaAltura);
 
@@ -642,10 +741,42 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
 
   yPos += filaAltura;
 
-  // === SECCIÓN 5: OBSERVACIONES Y RECOMENDACIONES ===
-  // Header de observaciones
-  yPos = dibujarHeaderSeccion("5. OBSERVACIONES Y RECOMENDACIONES", yPos, filaAltura);
+  // === SOLO MARSA: INSTALACIONES PARA LAS QUE ES APTO ===
+  if (esMARSA) {
+    await saltarSiNoCabe(filaAltura * 3);
+    const anchoTexto = 145;
+    const dibujarFila = () => {
+      doc.rect(tablaInicioX, yPos, anchoTexto, filaAltura);
+      doc.rect(tablaInicioX + anchoTexto, yPos, tablaAncho - anchoTexto, filaAltura);
+    };
 
+    doc.setFillColor(196, 196, 196);
+    doc.rect(tablaInicioX, yPos, tablaAncho, filaAltura, "F");
+    dibujarFila();
+    doc.setFont("helvetica", "bold").setFontSize(8);
+    doc.text("Por el presente, certifico que él/ella se encuentra APTO/A para visitar:", tablaInicioX + 2, yPos + 3.5);
+    doc.text("Marcar con una x", tablaInicioX + anchoTexto + 2, yPos + 3.5);
+    yPos += filaAltura;
+
+    [
+      { valor: "ALTURA_Y_NIVEL_MAR", texto: "Las instalaciones de MARSA en ", resaltado: "altura geográfica (3500 msnm) y a nivel del mar" },
+      { valor: "SOLO_NIVEL_MAR", texto: "Las instalaciones de MARSA sólo a nivel del mar", resaltado: "" },
+    ].forEach(({ valor, texto, resaltado }) => {
+      dibujarFila();
+      doc.setFont("helvetica", "normal").setFontSize(8);
+      doc.text(texto, tablaInicioX + 8, yPos + 3.5);
+      const anchoNormal = doc.getTextWidth(texto);
+      doc.setFont("helvetica", "bold");
+      doc.text(resaltado, tablaInicioX + 8.8 + anchoNormal, yPos + 3.5);
+      if (datosFinales.aptoInstalacionesMarsa === valor) {
+        doc.setFontSize(10);
+        doc.text("X", tablaInicioX + anchoTexto + (tablaAncho - anchoTexto) / 2, yPos + 3.7, { align: "center" });
+      }
+      yPos += filaAltura;
+    });
+  }
+
+  // === SECCIÓN 5: OBSERVACIONES Y RECOMENDACIONES ===
   // Procesar observaciones usando normalizeList
   let observacionesLista = normalizeList(datosFinales.observaciones);
 
@@ -668,6 +799,11 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
   doc.setFont("helvetica", "normal").setFontSize(8);
   const anchoMaximoObservaciones = tablaAncho - 4;
   const alturaFilaObservaciones = calcularAlturaTexto(observacionesTexto, anchoMaximoObservaciones, 8);
+
+  // Header de observaciones (no se separa de su contenido)
+  await saltarSiNoCabe(filaAltura + alturaFilaObservaciones);
+  yPos = dibujarHeaderSeccion("5. OBSERVACIONES Y RECOMENDACIONES", yPos, filaAltura);
+  doc.setFont("helvetica", "normal").setFontSize(8);
 
   // Dibujar la fila de observaciones con altura dinámica
   doc.line(tablaInicioX, yPos, tablaInicioX, yPos + alturaFilaObservaciones); // Línea izquierda
@@ -720,6 +856,9 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
   const anchoMaximoCertificacion = tablaAncho - 8; // Reducido de 4 a 8 para más margen
   const alturaFilaCertificacion = calcularAlturaCertificacion(textoCompletoCertificacion, anchoMaximoCertificacion, 8);
 
+  // La certificación y las firmas (22 mm) van juntas
+  await saltarSiNoCabe(alturaFilaCertificacion + 22);
+
   // Dibujar fondo naranja para la certificación
   doc.setFillColor(245, 174, 103); // Color naranja
   doc.rect(tablaInicioX, yPos, tablaAncho, alturaFilaCertificacion, 'F');
@@ -770,11 +909,13 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
   yPos += alturaFilaCertificacion;
 
   // === SECCIÓN DE DECLARACIÓN, FIRMA Y HUELLA DEL TRABAJADOR ===
-  const alturaSeccionDeclaracion = 30; // Altura para la sección de declaración (aumentada a 30 para más espacio)
+  const alturaSeccionDeclaracion = esMARSA ? 22 : 30; // Altura para la sección de declaración
 
   // Dibujar las líneas de la sección de declaración (3 columnas)
   doc.line(tablaInicioX, yPos, tablaInicioX, yPos + alturaSeccionDeclaracion); // Línea izquierda
-  doc.line(tablaInicioX + 60, yPos, tablaInicioX + 60, yPos + alturaSeccionDeclaracion); // Primera división
+  if (!esMARSA) {
+    doc.line(tablaInicioX + 60, yPos, tablaInicioX + 60, yPos + alturaSeccionDeclaracion); // Primera división
+  }
   doc.line(tablaInicioX + 120, yPos, tablaInicioX + 120, yPos + alturaSeccionDeclaracion); // Segunda división
   doc.line(tablaInicioX + tablaAncho, yPos, tablaInicioX + tablaAncho, yPos + alturaSeccionDeclaracion); // Línea derecha
   doc.line(tablaInicioX, yPos, tablaInicioX + tablaAncho, yPos); // Línea superior
@@ -818,66 +959,29 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
   };
 
   // Dibujar texto justificado
-  justificarTexto(textoDeclaracion, tablaInicioX + 2, yPos + 3, 55, 2.5);
+  justificarTexto(textoDeclaracion, tablaInicioX + 2, yPos + 3, esMARSA ? 115 : 55, 2.5);
 
   // === COLUMNA 2: FIRMA Y HUELLA DEL TRABAJADOR ===
-  const firmaTrabajadorY = yPos + 3; // Subido 5 puntos más arriba
+  if (!esMARSA) {
+    const centroColumna2 = tablaInicioX + 60 + (60 / 2);
+    dibujarImagen("FIRMAP", centroColumna2 - 20, yPos + 3, 30, 20);
+    dibujarImagen("HUELLA", centroColumna2 + 8, yPos + 3, 12, 20);
 
-  // Calcular centro de la columna 2 para centrar las imágenes
-  const centroColumna2X = tablaInicioX + 60 + (60 / 2); // Centro de la columna 2
-
-  // Agregar firma del trabajador (lado izquierdo)
-  const firmaTrabajadorUrl = getSign(data, "FIRMAP");
-  console.log("Firma trabajador URL:", firmaTrabajadorUrl);
-  if (firmaTrabajadorUrl) {
-    try {
-      const imgWidth = 30; // Reducido para que quepa al lado de la huella
-      const imgHeight = 20;
-      const x = centroColumna2X - 20; // Posicionado a la izquierda del centro
-      const y = firmaTrabajadorY;
-      doc.addImage(firmaTrabajadorUrl, 'PNG', x, y, imgWidth, imgHeight);
-      console.log("Firma trabajador agregada exitosamente");
-    } catch (error) {
-      console.log("Error cargando firma del trabajador:", error);
-    }
-  } else {
-    console.log("No se encontró URL de firma del trabajador");
+    doc.setFont("helvetica", "normal").setFontSize(7);
+    doc.text("Firma y Huella del trabajador", centroColumna2, yPos + 26, { align: "center" });
   }
-
-  // Agregar huella del trabajador (lado derecho, vertical)
-  const huellaTrabajadorUrl = getSign(data, "HUELLA");
-  console.log("Huella trabajador URL:", huellaTrabajadorUrl);
-  if (huellaTrabajadorUrl) {
-    try {
-      const imgWidth = 12; // Vertical
-      const imgHeight = 20; // Ajustado para que coincida con la altura de la firma
-      const x = centroColumna2X + 8; // Posicionado a la derecha del centro
-      const y = firmaTrabajadorY;
-      doc.addImage(huellaTrabajadorUrl, 'PNG', x, y, imgWidth, imgHeight);
-      console.log("Huella trabajador agregada exitosamente");
-    } catch (error) {
-      console.log("Error cargando huella del trabajador:", error);
-    }
-  } else {
-    console.log("No se encontró URL de huella del trabajador");
-  }
-
-  doc.setFont("helvetica", "normal").setFontSize(7);
-  // Centrar en la columna 2 (ancho de columna: 60px, desde tablaInicioX + 60 hasta tablaInicioX + 120)
-  const centroColumna2 = tablaInicioX + 60 + (60 / 2); // Centro de la columna 2
-  doc.text("Firma y Huella del trabajador", centroColumna2, yPos + 26, { align: "center" }); // Texto debajo de las imágenes
 
   // === COLUMNA 3: SELLO Y FIRMA DEL MÉDICO ===
-  const firmaMedicoX = tablaInicioX + 125;
-  const firmaMedicoY = yPos + 3; // Subido 5 puntos más arriba
+  const firmaMedicoX = tablaInicioX + (esMARSA ? 135 : 125);
+  const firmaMedicoY = yPos + (esMARSA ? 1 : 3);
 
   // Agregar firma y sello médico
   const firmaMedicoUrl = getSign(data, "SELLOFIRMA");
   console.log("Firma médico URL:", firmaMedicoUrl);
   if (firmaMedicoUrl) {
     try {
-      const imgWidth = 50;
-      const imgHeight = 20;
+      const imgWidth = esMARSA ? 40 : 50;
+      const imgHeight = esMARSA ? 16 : 20;
       const x = firmaMedicoX;
       const y = firmaMedicoY;
       doc.addImage(firmaMedicoUrl, 'PNG', x, y, imgWidth, imgHeight);
@@ -892,8 +996,8 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
   doc.setFont("helvetica", "normal").setFontSize(7);
   // Centrar en la columna 3 (ancho de columna: 70px, desde tablaInicioX + 120 hasta tablaInicioX + 190)
   const centroColumna3 = tablaInicioX + 120 + (70 / 2); // Centro de la columna 3
-  doc.text("Sello y Firma del Médico", centroColumna3, yPos + 26, { align: "center" }); // Texto debajo de la imagen
-  doc.text("Responsable de la Evaluación", centroColumna3, yPos + 28.5, { align: "center" }); // Texto debajo de la imagen
+  doc.text("Sello y Firma del Médico", centroColumna3, yPos + alturaSeccionDeclaracion - 4, { align: "center" }); // Texto debajo de la imagen
+  doc.text("Responsable de la Evaluación", centroColumna3, yPos + alturaSeccionDeclaracion - 1.5, { align: "center" }); // Texto debajo de la imagen
 
   yPos += alturaSeccionDeclaracion;
 
@@ -904,7 +1008,10 @@ export default async function Anexo16ABoro_Digitalizado(data = {}, docExistente 
 
 
   // === FOOTER ===
-  footerTR(doc, { footerOffsetY: 7 });
+  // MARSA va sin pie para aprovechar toda la hoja
+  if (!esMARSA) {
+    footerTR(doc, { footerOffsetY: 7 });
+  }
 
   // === Imprimir ===
   if (docExistente) {

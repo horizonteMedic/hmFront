@@ -12,6 +12,7 @@ import { ModalCarga, Pill, Tabla } from './CargaMasivaUI';
 import ProgresoCarga from './ProgresoCarga';
 import { useCargaMasiva } from './useCargaMasiva';
 import { descargarReporteLote } from './reporteLotePDF';
+import { MB_PARA_COMPRIMIR } from './comprimirPesados';
 import { clasificarArchivos, EXTENSIONES_PERMITIDAS, MAX_MB_ARCHIVO, SEDE_POR_DEFECTO } from './cargaMasivaUtils';
 
 const COLUMNAS_SELECCION = [
@@ -75,7 +76,7 @@ const DataUploadModal = ({ closeModal, Sedes = [], user, conTipoArchivo = false 
   const descargarPDF = async (resultado) => {
     setGenerandoPDF(true);
     try {
-      await descargarReporteLote(resultado.lote.loteId, useAuthStore.getState().token, {
+      await descargarReporteLote(resultado.lote, useAuthStore.getState().token, {
         rechazos: resultado.rechazos,
         omitidos: [
           ...invalidos.map((a) => ({ nombre: a.nombre, motivo: a.motivo })),
@@ -120,7 +121,7 @@ const DataUploadModal = ({ closeModal, Sedes = [], user, conTipoArchivo = false 
   };
 
   const cerrar = async () => {
-    if (carga.fase === 'enviando') {
+    if (['comprimiendo', 'enviando'].includes(carga.fase)) {
       const { isConfirmed } = await Swal.fire({
         title: '¿Detener el envío?',
         text: 'Los archivos que faltan no se subirán. Los ya enviados se seguirán procesando.',
@@ -164,6 +165,7 @@ const DataUploadModal = ({ closeModal, Sedes = [], user, conTipoArchivo = false 
             </label>
             <p className="mt-2 text-gray-600">
               {EXTENSIONES_PERMITIDAS.join(', ').toUpperCase()} de hasta {MAX_MB_ARCHIVO} MB cada uno.
+              Los PDF de más de {MB_PARA_COMPRIMIR} MB se comprimen antes de enviarse.
             </p>
             <p className="text-gray-600">
               {conTipoArchivo
@@ -203,7 +205,7 @@ const DataUploadModal = ({ closeModal, Sedes = [], user, conTipoArchivo = false 
         </>
       )}
 
-      {enCarga && <ProgresoCarga {...carga} />}
+      {enCarga && <ProgresoCarga {...carga} generandoPDF={generandoPDF} />}
 
       {terminado && (
         <div className="flex flex-wrap justify-end gap-2">

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faCheck, faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { TEXTO_ADAPTATIVO } from '../ReporteUI';
+import { agruparPorCategoria, iconoDeExtension } from './gruposArchivos';
 
 const normalizar = (texto) =>
   String(texto ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -33,6 +34,16 @@ const SelectorTipoArchivo = ({ tipos = [], subidos = [], orden, historiaClinica,
     );
   }, [tipos, busqueda]);
 
+  // Los tipos filtrados repartidos por categoría y ordenados por nombre dentro de cada una.
+  const grupos = useMemo(
+    () => agruparPorCategoria(
+      filtrados,
+      (t) => ({ nomenclatura: t.nomenclatura, nombre: t.nombre }),
+      (t) => t.nombre || t.nomenclatura || '',
+    ),
+    [filtrados],
+  );
+
   const onKeyDownBusqueda = (e) => {
     if (e.key === 'Enter' && filtrados.length === 1) onSelect(filtrados[0]);
   };
@@ -43,7 +54,7 @@ const SelectorTipoArchivo = ({ tipos = [], subidos = [], orden, historiaClinica,
       onClick={onClose}
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-[640px] flex-col overflow-hidden rounded-lg bg-white shadow-xl"
+        className="flex max-h-[85vh] w-full max-w-[860px] flex-col overflow-hidden rounded-lg bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between bg-primario px-4 py-2.5 text-white">
@@ -79,46 +90,52 @@ const SelectorTipoArchivo = ({ tipos = [], subidos = [], orden, historiaClinica,
           </p>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3">
+        {/* Tipos agrupados por categoría, igual que el panel "Ver todos": fondo neutro y solo el ícono con el color del tipo */}
+        <div className="flex-1 overflow-y-auto bg-gray-50 p-3">
           {filtrados.length === 0 ? (
             <p className="py-8 text-center text-gray-500">No hay tipos de archivo que coincidan con “{busqueda}”.</p>
           ) : (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {filtrados.map((tipo) => {
-                const color = tipo.codigo || '#64748b';
-                const subido = yaSubido(tipo);
-                return (
-                  <button
-                    key={tipo.id}
-                    type="button"
-                    onClick={() => onSelect(tipo)}
-                    className="flex items-center gap-2.5 rounded-md border px-3 py-2 text-left transition hover:shadow-md hover:brightness-95"
-                    style={{
-                      backgroundColor: `color-mix(in srgb, ${color} 12%, white)`,
-                      borderColor: `color-mix(in srgb, ${color} 35%, white)`,
-                    }}
-                  >
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-                      style={{ backgroundColor: `color-mix(in srgb, ${color} 25%, white)`, color }}
-                    >
-                      <FontAwesomeIcon icon={faArrowUp} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-gray-800">{tipo.nombre}</span>
-                      <span className="flex items-center gap-1.5 text-[0.85em] text-gray-500">
-                        {tipo.nomenclatura && <span className="font-bold">{tipo.nomenclatura}</span>}
-                        {tipo.extension && <span className="uppercase">.{tipo.extension}</span>}
-                      </span>
-                    </span>
-                    {subido && (
-                      <span className="shrink-0 rounded bg-green-100 px-1.5 py-0.5 text-[0.8em] font-semibold text-green-700" title="Esta historia ya tiene un archivo de este tipo">
-                        <FontAwesomeIcon icon={faCheck} /> Ya subido
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+            <div className="columns-1 gap-3 md:columns-2">
+              {grupos.map(({ grupo, items }) => (
+                <section key={grupo.id} className="mb-3 break-inside-avoid overflow-hidden rounded-md border border-gray-200 bg-white">
+                  <h3 className="flex items-center justify-between border-b border-gray-200 bg-gray-100 px-3 py-1.5 font-semibold text-gray-700">
+                    {grupo.titulo}
+                    <span className="rounded-full bg-white px-2 text-[0.85em] font-semibold tabular-nums text-gray-500">{items.length}</span>
+                  </h3>
+                  <ul className="divide-y divide-gray-100">
+                    {items.map((tipo, i) => (
+                      // La clave incluye nomenclatura e índice: si dos tipos llegan con el mismo id, React no debe confundirlos.
+                      <li key={`${tipo.id}-${tipo.nomenclatura}-${i}`}>
+                        <button
+                          type="button"
+                          title={`${tipo.nombre}${tipo.nomenclatura ? ` (${tipo.nomenclatura})` : ''}`}
+                          onClick={() => onSelect(tipo)}
+                          className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left transition hover:bg-blue-50"
+                        >
+                          <FontAwesomeIcon
+                            icon={iconoDeExtension(tipo.extension)}
+                            fixedWidth
+                            className="shrink-0 text-[1.3em]"
+                            style={{ color: tipo.codigo || '#64748b' }}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-semibold leading-tight text-gray-800">{tipo.nombre}</span>
+                            <span className="flex items-center gap-1.5 text-[0.85em] text-gray-500">
+                              {tipo.nomenclatura && <span className="font-bold">{tipo.nomenclatura}</span>}
+                              {tipo.extension && <span className="uppercase">.{tipo.extension}</span>}
+                            </span>
+                          </span>
+                          {yaSubido(tipo) && (
+                            <span className="shrink-0 rounded bg-green-100 px-1.5 py-0.5 text-[0.8em] font-semibold text-green-700" title="Esta historia ya tiene un archivo de este tipo">
+                              <FontAwesomeIcon icon={faCheck} /> Ya subido
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
           )}
         </div>
