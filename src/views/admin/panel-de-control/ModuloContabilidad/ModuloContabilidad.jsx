@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faClipboardCheck, faFileCirclePlus } from "@fortawesome/free-solid-svg-icons";
+import { faClipboardCheck, faFileCirclePlus, faTags } from "@fortawesome/free-solid-svg-icons";
 import { useAuthStore } from "../../../../store/auth";
 import SectionWithBack from "../ModuloSalud/SectionWithBack";
 import RegistroOrdenesExamen from "./RegistroOrdenesExamen/RegistroOrdenesExamen";
 import ValidacionOrdenes from "./ValidacionOrdenes/ValidacionOrdenes";
+import TarifarioSynlab from "./TarifarioSynlab/TarifarioSynlab";
 
 const sections = [
     { vista: "Registro Ordenes Examen", label: "Registro Órdenes Examen", icon: faFileCirclePlus, component: RegistroOrdenesExamen },
     { vista: "Validacion de Ordenes", label: "Validación de Órdenes", icon: faClipboardCheck, component: ValidacionOrdenes },
+    { vista: "Tarifario SynLab", label: "Tarifario SynLab", icon: faTags, component: TarifarioSynlab },
 ];
 
 const ModuloContabilidad = () => {
