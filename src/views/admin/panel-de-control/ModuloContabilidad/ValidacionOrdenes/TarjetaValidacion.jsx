@@ -1,32 +1,33 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCheck, faFileInvoice, faTimes } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faCircleCheck, faFileInvoice, faMoneyBillWave, faPen, faTimes } from "@fortawesome/free-solid-svg-icons";
 import { formatoFechaHora } from "../fechas";
 import CheckDni, { mismoDni } from "../CheckDni";
+import { etiquetaTipoPago } from "../pagos";
 
 export const ESTADOS = {
     PENDIENTE: { label: "Pendiente", color: "bg-amber-100 text-amber-700" },
     APROBADO: { label: "Aprobado", color: "bg-emerald-100 text-emerald-700" },
-    NO_APROBADO: { label: "No aprobado", color: "bg-rose-100 text-rose-700" },
+    NO_APROBADO: { label: "No aprobado", color: "bg-red-100 text-red-700" },
 };
 
 // Anchos fijos para que las columnas queden alineadas entre tarjetas
 const COLUMNAS = [
-    ["N° Orden", "12%"], ["Orden", "10%"], ["Paciente", "17%"], ["Análisis", "19%"], ["Total", "6%"],
-    ["Registro", "11%"], ["Aprobación", "11%"], ["Estado", "7%"], ["Acción", "7%"],
+    ["N° Orden", "11%"], ["Orden", "9%"], ["Paciente", "14%"], ["Análisis", "14%"], ["Total", "5%"],
+    ["Registro", "9%"], ["Aprobación", "9%"], ["Estado", "7%"], ["Pago", "15%"], ["Acción", "7%"],
 ];
 
 const BOTON_ACCION = "flex h-8 w-8 items-center justify-center rounded-lg border disabled:cursor-not-allowed disabled:opacity-40";
 
-export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValidar }) {
+export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValidar, onPago }) {
     const [primera] = ordenes;
 
     return (
         <section aria-label={`Guía ${guia}`} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <header className="flex flex-wrap items-center gap-3 border-b border-indigo-100 bg-gradient-to-r from-indigo-50 to-white px-4 py-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <header className="flex flex-wrap items-center gap-3 border-b border-bebe-200 bg-bebe-100 px-4 py-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bebe-300 text-bebe-900">
                     <FontAwesomeIcon icon={faFileInvoice} />
                 </span>
-                <h3 className="m-0 text-base font-bold text-indigo-950">Guía {guia || "sin número"}</h3>
+                <h3 className="m-0 text-base font-bold text-bebe-900">Guía {guia || "sin número"}</h3>
                 {primera.cliente && <span className="text-sm text-slate-500">{primera.cliente}</span>}
             </header>
 
@@ -46,7 +47,7 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                             const coincide = mismoDni(orden.nordenDni, orden.documentoLimpio);
                             const pendiente = orden.estado === "PENDIENTE"; // el backend solo valida órdenes pendientes
                             return (
-                                <tr key={orden.id} className="hover:bg-indigo-50/40">
+                                <tr key={orden.id} className="hover:bg-bebe-50">
                                     <td className="px-3 py-3">
                                         <strong>{orden.norden}</strong>
                                         {orden.nordenAuto && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase text-green-700">Auto</span>}
@@ -73,6 +74,33 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                                         <span className={`rounded-full px-2 py-1 text-xs font-semibold ${estado.color}`}>{estado.label}</span>
                                     </td>
                                     <td className="px-3 py-3">
+                                        {orden.pago ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => onPago(orden)}
+                                                title="Ver o editar los datos de pago"
+                                                aria-label={`Editar pago de la orden ${orden.orden}`}
+                                                className="flex w-full items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-left text-xs text-emerald-800 hover:bg-emerald-100"
+                                            >
+                                                <FontAwesomeIcon icon={faCircleCheck} className="text-emerald-600" />
+                                                <span className="min-w-0 flex-1">
+                                                    <strong className="block">S/ {Number(orden.pago.monto).toFixed(2)}</strong>
+                                                    <span className="block truncate">{etiquetaTipoPago(orden.pago.tipoPago)}</span>
+                                                </span>
+                                                <FontAwesomeIcon icon={faPen} className="text-emerald-500" />
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => onPago(orden)}
+                                                aria-label={`Registrar pago de la orden ${orden.orden}`}
+                                                className="flex items-center gap-2 rounded-xl border border-bebe-300 px-3 py-1.5 text-xs font-semibold text-bebe-800 hover:bg-bebe-50"
+                                            >
+                                                <FontAwesomeIcon icon={faMoneyBillWave} /> Registrar pago
+                                            </button>
+                                        )}
+                                    </td>
+                                    <td className="px-3 py-3">
                                         <div className="flex gap-2">
                                             <button
                                                 type="button"
@@ -90,7 +118,7 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                                                 aria-label={`No aprobar orden ${orden.orden}`}
                                                 disabled={guardandoId !== null || !pendiente}
                                                 onClick={() => onValidar(orden, false)}
-                                                className={`${BOTON_ACCION} ${orden.estado === "NO_APROBADO" ? "border-rose-600 bg-rose-600 text-white disabled:opacity-100" : "border-rose-300 text-rose-600 hover:bg-rose-50"}`}
+                                                className={`${BOTON_ACCION} ${orden.estado === "NO_APROBADO" ? "border-red-600 bg-red-600 text-white disabled:opacity-100" : "border-red-300 text-red-600 hover:bg-red-50"}`}
                                             >
                                                 <FontAwesomeIcon icon={faTimes} />
                                             </button>

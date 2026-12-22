@@ -1,15 +1,17 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSearch, faTimes } from "@fortawesome/free-solid-svg-icons";
 import CheckDni, { mismoDni } from "../CheckDni";
+import SelectorNorden from "./SelectorNorden";
 
 const EtiquetaAuto = () => (
     <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase text-green-700">Auto</span>
 );
 
-const InfoPaciente = ({ seleccion, documentoFila }) => (
+// conNombre es false cuando el selector ya muestra el nombre
+const InfoPaciente = ({ seleccion, documentoFila, conNombre }) => (
     <p className="mb-0 mt-2 text-xs text-gray-500">
         DNI {seleccion.dni}
-        {mismoDni(seleccion.dni, documentoFila) && <CheckDni />} · {seleccion.nombres}
+        {mismoDni(seleccion.dni, documentoFila) && <CheckDni />}{conNombre && ` · ${seleccion.nombres}`}
     </p>
 );
 
@@ -29,26 +31,13 @@ export default function CeldaNorden({ asignacion, documentoFila, cargando, soloL
 
     const variasOpciones = opciones.length > 1;
 
+    const conSelector = variasOpciones && !soloLectura;
+
     return (
         <div>
+            {conSelector && <SelectorNorden opciones={opciones} seleccion={seleccion} onElegir={onElegir} />}
             <div className="flex items-center gap-2">
-                {variasOpciones && !soloLectura ? (
-                    <select
-                        value={seleccion?.norden ?? ""}
-                        onChange={(e) => onElegir(opciones.find((opcion) => String(opcion.norden) === e.target.value))}
-                        aria-label="Elegir N° de orden"
-                        className={`min-w-0 flex-1 rounded border px-2 py-1 ${seleccion ? "border-gray-300" : "border-red-400"}`}
-                    >
-                        <option value="" disabled>Elegir ({opciones.length})</option>
-                        {opciones.map((opcion) => (
-                            <option key={opcion.norden} value={opcion.norden}>
-                                {opcion.norden} — {opcion.dni} — {opcion.nombres}
-                            </option>
-                        ))}
-                    </select>
-                ) : (
-                    <strong>{seleccion.norden}</strong>
-                )}
+                {!conSelector && <strong>{seleccion.norden}</strong>}
                 {auto && <EtiquetaAuto />}
                 {!soloLectura && (
                     <button type="button" onClick={onBorrar} aria-label="Borrar norden" title="Borrar y buscar otro" className="px-1 text-gray-400 hover:text-red-600">
@@ -56,7 +45,7 @@ export default function CeldaNorden({ asignacion, documentoFila, cargando, soloL
                     </button>
                 )}
             </div>
-            {seleccion && <InfoPaciente seleccion={seleccion} documentoFila={documentoFila} />}
+            {seleccion && <InfoPaciente seleccion={seleccion} documentoFila={documentoFila} conNombre={!conSelector} />}
         </div>
     );
 }

@@ -19,6 +19,11 @@ export default {
       colors: {
         primario: "#233245",
         primarioClaro: "#e9ebec",
+        // Rosado bebé mate (Módulo Contabilidad): pasteles sin brillo; sobre 300/400 va texto oscuro (900)
+        bebe: {
+          50: "#FDF5F6", 100: "#FAEAEC", 200: "#F5D5DA", 300: "#EFC0C8", 400: "#E5A8B3",
+          500: "#D18C9B", 600: "#B77083", 700: "#8A4A5C", 800: "#6E3A49", 900: "#4F2733",
+        },
       },
     },
   },

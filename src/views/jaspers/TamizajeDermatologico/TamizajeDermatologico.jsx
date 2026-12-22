@@ -122,15 +122,10 @@ const drawPatientData = (doc, datos = {}) => {
   yPos += filaAltura;
 
   doc.rect(tablaInicioX, yPos, tablaAncho, filaAltura);
-  doc.line(tablaInicioX + 90, yPos, tablaInicioX + 90, yPos + filaAltura);
   doc.setFont("helvetica", "bold");
-  doc.text("Ocupación:", tablaInicioX + 2, yPos + 3.5);
+  doc.text("Cargo:", tablaInicioX + 2, yPos + 3.5);
   doc.setFont("helvetica", "normal");
-  doc.text(datos.ocupacionPaciente || datos.ocupacion || '', tablaInicioX + 25, yPos + 3.5);
-  doc.setFont("helvetica", "bold");
-  doc.text("Cargo:", tablaInicioX + 92, yPos + 3.5);
-  doc.setFont("helvetica", "normal");
-  doc.text(datos.cargoDe || datos.cargoPaciente || datos.cargoDesempenar || '', tablaInicioX + 108, yPos + 3.5);
+  doc.text(datos.cargoDe || datos.cargoPaciente || datos.cargoDesempenar || '', tablaInicioX + 18, yPos + 3.5);
   yPos += filaAltura;
 
   doc.rect(tablaInicioX, yPos, tablaAncho, filaAltura);

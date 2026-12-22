@@ -22,11 +22,13 @@ export const registrarOrdenes = (registro, token) =>
     postJson(`${BASE}/registrar`, registro, token, "No se pudieron guardar las órdenes.");
 
 // GET ?laboratorio&fechaInicio&fechaFin (yyyy-mm-dd, sobre la fecha en que se registró en el sistema)
-export const listarOrdenes = ({ laboratorio, fechaInicio, fechaFin }, token) => {
-    const parametros = new URLSearchParams({ laboratorio, fechaInicio, fechaFin });
-    return getLista(`${BASE}/listado?${parametros}`, token, "No se pudieron obtener las órdenes.");
-};
+export const listarOrdenes = ({ laboratorio, fechaInicio, fechaFin }, token) =>
+    getLista(`${BASE}/listado?${new URLSearchParams({ laboratorio, fechaInicio, fechaFin })}`, token, "No se pudieron obtener las órdenes.");
 
 // PUT { aprobado, usuario } -> la orden actualizada. Solo se puede validar una orden PENDIENTE (si no, 409).
 export const validarOrden = (id, { aprobado, usuario }, token) =>
     putJson(`${BASE}/${id}/validar`, { aprobado, usuario }, token, "No se pudo guardar la validación. Puede que la orden ya esté validada.");
+
+// PUT con los datos de pago (reemplaza el pago anterior de la orden) -> la orden actualizada, con su `pago`.
+export const registrarPago = (id, pago, token) =>
+    putJson(`${BASE}/${id}/pago`, pago, token, "No se pudo registrar el pago.");
