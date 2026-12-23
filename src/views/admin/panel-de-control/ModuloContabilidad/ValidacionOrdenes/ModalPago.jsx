@@ -78,6 +78,8 @@ export default function ModalPago({ orden, onGuardar, onClose }) {
 
     const comprobante = COMPROBANTES.find((c) => c.value === form.tipoComprobante);
     const conBanco = requiereBanco(form.tipoPago);
+    const soloLectura = Boolean(orden.pago) && orden.estado === "APROBADO"; // el backend no deja reemplazarlo
+    const titulo = orden.pago ? "Editar datos de pago" : "Registrar datos de pago";
 
     const guardar = async (e) => {
         e.preventDefault();
@@ -118,7 +120,7 @@ export default function ModalPago({ orden, onGuardar, onClose }) {
                         <FontAwesomeIcon icon={faMoneyBillWave} />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <h2 className="m-0 text-lg font-bold">{orden.pago ? "Editar datos de pago" : "Registrar datos de pago"}</h2>
+                        <h2 className="m-0 text-lg font-bold">{soloLectura ? "Datos de pago" : titulo}</h2>
                         <p className="mb-0 truncate text-sm text-bebe-800">
                             Orden {orden.orden} · {orden.paciente} · Total S/ {orden.total?.toFixed(2)}
                         </p>
@@ -129,6 +131,8 @@ export default function ModalPago({ orden, onGuardar, onClose }) {
                 </header>
 
                 <div className="flex flex-col gap-5 overflow-y-auto p-5">
+                    {soloLectura && <p className="mb-0 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">La orden está aprobada: el pago ya no se puede modificar.</p>}
+                    <fieldset disabled={soloLectura} className="contents">
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label className={ETIQUETA} htmlFor="pago-fecha">Fecha del pago</label>
@@ -180,16 +184,20 @@ export default function ModalPago({ orden, onGuardar, onClose }) {
                         </div>
                     </div>
 
+                    </fieldset>
+
                     {errorGuardado && <p role="alert" className="mb-0 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{errorGuardado}</p>}
                 </div>
 
                 <footer className="flex justify-end gap-3 border-t border-slate-100 bg-slate-50 px-5 py-3">
                     <button type="button" onClick={onClose} disabled={guardando} className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 disabled:opacity-50">
-                        Cancelar
+                        {soloLectura ? "Cerrar" : "Cancelar"}
                     </button>
-                    <button type="submit" disabled={guardando} className="rounded-xl bg-bebe-300 px-5 py-2 text-sm font-semibold text-bebe-900 hover:bg-bebe-400 disabled:opacity-50">
-                        {guardando ? "Guardando..." : "Guardar pago"}
-                    </button>
+                    {!soloLectura && (
+                        <button type="submit" disabled={guardando} className="rounded-xl bg-bebe-300 px-5 py-2 text-sm font-semibold text-bebe-900 hover:bg-bebe-400 disabled:opacity-50">
+                            {guardando ? "Guardando..." : "Guardar pago"}
+                        </button>
+                    )}
                 </footer>
             </form>
         </div>

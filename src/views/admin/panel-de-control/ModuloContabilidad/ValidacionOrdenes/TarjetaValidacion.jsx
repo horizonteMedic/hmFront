@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCheck, faCircleCheck, faFileInvoice, faMoneyBillWave, faPen, faTimes } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faCircleCheck, faEye, faFileInvoice, faFilePdf, faMoneyBillWave, faPen, faTimes } from "@fortawesome/free-solid-svg-icons";
 import { formatoFechaHora } from "../fechas";
 import CheckDni, { mismoDni } from "../CheckDni";
 import { etiquetaTipoPago } from "../pagos";
@@ -18,8 +18,9 @@ const COLUMNAS = [
 
 const BOTON_ACCION = "flex h-8 w-8 items-center justify-center rounded-lg border disabled:cursor-not-allowed disabled:opacity-40";
 
-export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValidar, onPago }) {
+export default function TarjetaValidacion({ guia, estadoGuia, ordenes, validando, onValidar, onPago, onVerPdf }) {
     const [primera] = ordenes;
+    const estadoDeLaGuia = ESTADOS[estadoGuia];
 
     return (
         <section aria-label={`Guía ${guia}`} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -29,6 +30,14 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                 </span>
                 <h3 className="m-0 text-base font-bold text-bebe-900">Guía {guia || "sin número"}</h3>
                 {primera.cliente && <span className="text-sm text-slate-500">{primera.cliente}</span>}
+                <div className="ml-auto flex items-center gap-3">
+                    {guia && (
+                        <button type="button" onClick={onVerPdf} aria-label={`Ver PDF de la guía ${guia}`} className="flex items-center gap-2 rounded-xl border border-bebe-300 bg-white px-3 py-1.5 text-xs font-semibold text-bebe-800 hover:bg-bebe-50">
+                            <FontAwesomeIcon icon={faFilePdf} /> Ver PDF
+                        </button>
+                    )}
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${estadoDeLaGuia.color}`}>{estadoDeLaGuia.label}</span>
+                </div>
             </header>
 
             <div className="overflow-x-auto">
@@ -46,6 +55,7 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                             const estado = ESTADOS[orden.estado] ?? ESTADOS.PENDIENTE;
                             const coincide = mismoDni(orden.nordenDni, orden.documentoLimpio);
                             const pendiente = orden.estado === "PENDIENTE"; // el backend solo valida órdenes pendientes
+                            const aprobada = orden.estado === "APROBADO"; // su pago ya no se puede reemplazar
                             return (
                                 <tr key={orden.id} className="hover:bg-bebe-50">
                                     <td className="px-3 py-3">
@@ -78,8 +88,8 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                                             <button
                                                 type="button"
                                                 onClick={() => onPago(orden)}
-                                                title="Ver o editar los datos de pago"
-                                                aria-label={`Editar pago de la orden ${orden.orden}`}
+                                                title={aprobada ? "Ver los datos de pago" : "Ver o editar los datos de pago"}
+                                                aria-label={`${aprobada ? "Ver" : "Editar"} pago de la orden ${orden.orden}`}
                                                 className="flex w-full items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-left text-xs text-emerald-800 hover:bg-emerald-100"
                                             >
                                                 <FontAwesomeIcon icon={faCircleCheck} className="text-emerald-600" />
@@ -87,7 +97,7 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                                                     <strong className="block">S/ {Number(orden.pago.monto).toFixed(2)}</strong>
                                                     <span className="block truncate">{etiquetaTipoPago(orden.pago.tipoPago)}</span>
                                                 </span>
-                                                <FontAwesomeIcon icon={faPen} className="text-emerald-500" />
+                                                <FontAwesomeIcon icon={aprobada ? faEye : faPen} className="text-emerald-500" />
                                             </button>
                                         ) : (
                                             <button
@@ -104,9 +114,9 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                                         <div className="flex gap-2">
                                             <button
                                                 type="button"
-                                                title="Aprobar"
+                                                title="Aprobar la guía"
                                                 aria-label={`Aprobar orden ${orden.orden}`}
-                                                disabled={guardandoId !== null || !pendiente}
+                                                disabled={validando || !pendiente}
                                                 onClick={() => onValidar(orden, true)}
                                                 className={`${BOTON_ACCION} ${orden.estado === "APROBADO" ? "border-emerald-600 bg-emerald-600 text-white disabled:opacity-100" : "border-emerald-300 text-emerald-600 hover:bg-emerald-50"}`}
                                             >
@@ -114,9 +124,9 @@ export default function TarjetaValidacion({ guia, ordenes, guardandoId, onValida
                                             </button>
                                             <button
                                                 type="button"
-                                                title="No aprobar"
+                                                title="No aprobar la guía"
                                                 aria-label={`No aprobar orden ${orden.orden}`}
-                                                disabled={guardandoId !== null || !pendiente}
+                                                disabled={validando || !pendiente}
                                                 onClick={() => onValidar(orden, false)}
                                                 className={`${BOTON_ACCION} ${orden.estado === "NO_APROBADO" ? "border-red-600 bg-red-600 text-white disabled:opacity-100" : "border-red-300 text-red-600 hover:bg-red-50"}`}
                                             >

@@ -34,9 +34,10 @@ import {
 } from "./controllerEspirometria";
 import { handleSubirArchivo } from "../Altura18/controllerAltura18";
 import {
+    completarCuestionarioGeneral,
     CRITERIOS_PROFESIONAL,
-    CUESTIONARIO_GENERAL_INICIAL,
     PREGUNTAS_ENTREVISTADOS_GENERAL,
+    RESPUESTAS_GENERAL_POR_DEFECTO,
     RESPUESTAS_OHLA_POR_DEFECTO,
 } from "../../../../utils/espirometriaCuestionarioUtils";
 
@@ -133,12 +134,7 @@ export default function Espirometria({ nOrdenInicial, onGuardado }) {
         esOHLA: false,
         // Control de UI: registro nuevo de una empresa con formato OHLA obligatorio
         cuestionarioBloqueado: false,
-        ohlaCirugiaPulmonToraxAbdomen: null,
-        ohlaInfartoCorazon: null,
         ohlaDesprendimientoRetina: null,
-        ohlaHospitalizadoCorazon: null,
-        ohlaMedicamentoTuberculosis: null,
-        ohlaEmbarazada: null,
         pulso: "",
         ohlaInfeccionRespiratoria: null,
         ohlaUsoMedicamentoRespiracion: null,
@@ -147,8 +143,8 @@ export default function Espirometria({ nOrdenInicial, onGuardado }) {
         ohlaEjercicioFisico: null,
         ohlaResultadoPrueba: "",
 
-        // Cuestionario versión general (sin OHLA): cuadro del profesional (excl*) y preguntas a los entrevistados (preg*)
-        ...CUESTIONARIO_GENERAL_INICIAL,
+        // Cuestionario versión general (sin OHLA): todas sus preguntas en NO por defecto
+        ...RESPUESTAS_GENERAL_POR_DEFECTO,
 
         // Control de UI: false = mostrar Guardar (nuevo) / true = mostrar Editar (ya existe)
         tieneRegistro: false,
@@ -222,7 +218,8 @@ export default function Espirometria({ nOrdenInicial, onGuardado }) {
             ...prev,
             tieneCuestionarioPlatino: opcion !== "NO_INCLUYE",
             esOHLA: opcion === "OHLA",
-            ...(opcion === "OHLA" ? RESPUESTAS_OHLA_POR_DEFECTO : {}),
+            ...(opcion === "OHLA" && RESPUESTAS_OHLA_POR_DEFECTO),
+            ...(opcion === "INCLUYE" && completarCuestionarioGeneral(prev)),
         }));
     };
 

@@ -76,7 +76,7 @@ const drawSelloContabilidad = (doc, { x, y, numeroGuia, fechaAprobacion, fechaGu
     doc.saveGraphicsState();
     doc.setLineDashPattern([], 0);
     doc.setLineCap("butt");
-    doc.setLineJoin("miter");
+    doc.setLineJoin("round"); // con "miter", el borde blanco de letras como la M saca puntas que cortan los círculos
 
     // ---------- primitivas ----------
     const trazo = (color, grosor) => {

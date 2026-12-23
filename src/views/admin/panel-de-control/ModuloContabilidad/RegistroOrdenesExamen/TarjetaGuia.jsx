@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCheck, faFileInvoice } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faFileInvoice, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { COLUMNAS } from "./leerExcel";
 import CheckDni from "../CheckDni";
 
@@ -8,11 +8,12 @@ const EN_CABECERA = ["cliente", "guia", "fechaRegistro", "cantidadPaciente"];
 const COLUMNAS_FILA = COLUMNAS.filter((columna) => !EN_CABECERA.includes(columna.key));
 const MONTOS = ["subTotal", "igv", "total", "monto"];
 
-// Anchos fijos (suman 100 con la columna del norden) para que las columnas queden alineadas entre tarjetas
-const ANCHO_NORDEN = "20%"; // el selector muestra "norden — dni" y el nombre en 2 filas
+// Anchos fijos (suman 100 con las columnas del norden y de quitar) para que las columnas queden alineadas entre tarjetas
+const ANCHO_NORDEN = "18%"; // el selector muestra "norden — dni" y el nombre en 2 filas
+const ANCHO_QUITAR = "4%";
 const ANCHOS = {
-    orden: "10%", paciente: "12%", documento: "10%", edad: "4%", sexo: "4%",
-    subTotal: "7%", igv: "4%", total: "5%", codigo: "5%", analisis: "13%", monto: "6%",
+    orden: "10%", paciente: "11%", documento: "10%", edad: "4%", sexo: "4%",
+    subTotal: "7%", igv: "4%", total: "5%", codigo: "5%", analisis: "12%", monto: "6%",
 };
 
 const Dato = ({ titulo, valor }) => (
@@ -22,7 +23,8 @@ const Dato = ({ titulo, valor }) => (
     </div>
 );
 
-export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coincideDni }) {
+// onQuitar(fila): quita la orden completa; sin él no se muestra el botón
+export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coincideDni, onQuitar }) {
     const [primera] = filas;
     const completa = sinNorden === 0;
 
@@ -51,6 +53,7 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
                     <colgroup>
                         <col style={{ width: ANCHO_NORDEN }} />
                         {COLUMNAS_FILA.map((columna) => <col key={columna.key} style={{ width: ANCHOS[columna.key] }} />)}
+                        {onQuitar && <col style={{ width: ANCHO_QUITAR }} />}
                     </colgroup>
                     <thead>
                         <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wide text-slate-400">
@@ -60,10 +63,11 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
                                     {columna.titulo}
                                 </th>
                             ))}
+                            {onQuitar && <th className="px-2 py-2"><span className="sr-only">Quitar</span></th>}
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-slate-700">
-                        {filas.map((fila) => (
+                        {filas.map((fila, i) => (
                             <tr key={fila.id} className="hover:bg-bebe-50">
                                 <td className="px-4 py-3">{renderNorden(fila)}</td>
                                 {COLUMNAS_FILA.map((columna) => (
@@ -72,6 +76,16 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
                                         {columna.key === "documento" && coincideDni(fila) && <CheckDni />}
                                     </td>
                                 ))}
+                                {onQuitar && (
+                                    <td className="px-2 py-3 text-center">
+                                        {/* Un botón por orden, en su primera fila */}
+                                        {filas.findIndex((otra) => otra.clave === fila.clave) === i && (
+                                            <button type="button" onClick={() => onQuitar(fila)} title="Quitar esta orden" aria-label={`Quitar orden ${fila.orden}`} className="px-1 text-gray-400 hover:text-red-600">
+                                                <FontAwesomeIcon icon={faTrash} />
+                                            </button>
+                                        )}
+                                    </td>
+                                )}
                             </tr>
                         ))}
                     </tbody>

@@ -90,6 +90,27 @@ export default function RegistroOrdenesExamen() {
         asignarAutomaticamente(filasNuevas, id);
     };
 
+    // Quita la orden completa (todos sus análisis); el Excel no se modifica
+    const quitarOrden = async (fila) => {
+        const { isConfirmed } = await Swal.fire({
+            title: `¿Quitar la orden ${fila.orden || "sin número"}?`,
+            text: `${fila.paciente || "Sin nombre"} no se registrará con este Excel.`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Quitar",
+            cancelButtonText: "Cancelar",
+        });
+        if (!isConfirmed) return;
+        const restantes = filas.filter((otra) => otra.clave !== fila.clave);
+        setFilas(restantes);
+        if (!restantes.length) {
+            cargaActual.current++;
+            setArchivo("");
+            setErrorLote("");
+            setCargando(false);
+        }
+    };
+
     const guardar = async () => {
         const registro = construirRegistro({ filas, asignaciones, laboratorio, nombreArchivo: archivo, usuario });
         setGuardando(true);
@@ -152,6 +173,7 @@ export default function RegistroOrdenesExamen() {
                                 key={guia}
                                 guia={guia}
                                 filas={filasGuia}
+                                onQuitar={enResumen ? undefined : quitarOrden}
                                 coincideDni={(fila) => mismoDni(asignaciones[fila.clave]?.seleccion?.dni, fila.documentoLimpio)}
                                 sinNorden={new Set(filasGuia.filter((fila) => !asignaciones[fila.clave]?.seleccion).map((fila) => fila.clave)).size}
                                 renderNorden={(fila) => (

@@ -48,8 +48,25 @@ export const CAMPOS_CUESTIONARIO_GENERAL = [
   ...PREGUNTAS_ENTREVISTADOS_GENERAL.map(({ campo }) => campo),
 ];
 
-// Estado inicial: todos sin responder (null), igual que las demás preguntas del cuestionario.
-export const CUESTIONARIO_GENERAL_INICIAL = Object.fromEntries(CAMPOS_CUESTIONARIO_GENERAL.map((campo) => [campo, null]));
+// Preguntas de exclusión que la versión general comparte con OHLA (mismos campos).
+const CAMPOS_EXCLUSION_COMPARTIDOS = [
+  "ohlaCirugiaPulmonToraxAbdomen",
+  "ohlaInfartoCorazon",
+  "ohlaHospitalizadoCorazon",
+  "ohlaMedicamentoTuberculosis",
+  "ohlaEmbarazada",
+];
+
+// Respuestas por defecto de la versión general: todas las preguntas visibles en NO.
+export const RESPUESTAS_GENERAL_POR_DEFECTO = Object.fromEntries(
+  [...CAMPOS_EXCLUSION_COMPARTIDOS, ...CAMPOS_CUESTIONARIO_GENERAL].map((campo) => [campo, false])
+);
+
+// Pone en NO solo lo que está sin responder en `form`; respeta lo ya contestado.
+export const completarCuestionarioGeneral = (form) =>
+  Object.fromEntries(
+    Object.entries(RESPUESTAS_GENERAL_POR_DEFECTO).map(([campo, porDefecto]) => [campo, form?.[campo] ?? porDefecto])
+  );
 
 // Copia esos campos desde `origen` (respuesta del backend o formulario); lo que no venga queda en null.
 export const camposCuestionarioGeneral = (origen) =>

@@ -10,7 +10,8 @@ import TarifarioSynlab from "./TarifarioSynlab/TarifarioSynlab";
 
 const sections = [
     { vista: "Registro Ordenes Examen", label: "Registro Órdenes Examen", icon: faFileCirclePlus, component: RegistroOrdenesExamen },
-    { vista: "Validacion de Ordenes", label: "Validación de Órdenes", icon: faClipboardCheck, component: ValidacionOrdenes },
+    // `vista` es la clave del permiso en el backend: no cambia aunque cambie el nombre visible
+    { vista: "Validacion de Ordenes", label: "Gestión de Órdenes y Guías", icon: faClipboardCheck, component: ValidacionOrdenes },
     { vista: "Tarifario SynLab", label: "Tarifario SynLab", icon: faTags, component: TarifarioSynlab },
 ];
 
