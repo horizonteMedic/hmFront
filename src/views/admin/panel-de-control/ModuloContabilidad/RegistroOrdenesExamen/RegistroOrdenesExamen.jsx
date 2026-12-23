@@ -29,6 +29,13 @@ export default function RegistroOrdenesExamen() {
     const pendientes = claves.filter((clave) => !asignaciones[clave]?.seleccion).length;
     const completo = claves.length > 0 && pendientes === 0;
 
+    // Un mismo N° de orden con distinto paciente o documento: el backend rechaza las órdenes repetidas
+    const clavesPorOrden = new Map();
+    filas.forEach(({ orden, clave }) => {
+        if (orden) clavesPorOrden.set(orden, (clavesPorOrden.get(orden) ?? new Set()).add(clave));
+    });
+    const repetidas = [...clavesPorOrden].filter(([, distintas]) => distintas.size > 1).map(([orden]) => orden);
+
     // Filas juntas por guía, en el orden en que cada guía aparece en el Excel
     const guias = new Map();
     filas.forEach((fila) => {
@@ -155,6 +162,13 @@ export default function RegistroOrdenesExamen() {
                 <div className="mb-3 flex flex-wrap items-center gap-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
                     <span>{errorLote} Puede reintentar o buscarlos manualmente.</span>
                     <button type="button" onClick={() => asignarAutomaticamente(filas, cargaActual.current)} className="font-bold underline">Reintentar</button>
+                </div>
+            )}
+
+            {repetidas.length > 0 && (
+                <div role="alert" className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    <strong>Órdenes repetidas en el Excel: {repetidas.join(", ")}.</strong>{" "}
+                    Aparecen con pacientes o documentos distintos. Quite las que sobren: si una se rechaza, no se guarda ninguna.
                 </div>
             )}
 

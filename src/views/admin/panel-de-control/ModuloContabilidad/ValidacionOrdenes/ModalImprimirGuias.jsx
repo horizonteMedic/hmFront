@@ -12,7 +12,8 @@ const OCULTO = { position: "fixed", left: 0, bottom: 0, width: 0, height: 0, bor
 
 // Une en un solo PDF las guías aprobadas, cada una con su sello, y abre directo la ventana de impresión.
 // guias: [{ guia, laboratorio, fechaAprobacion, fechaGuia }]; no debe cambiar mientras el modal está abierto.
-export default function ModalImprimirGuias({ guias, token, onClose }) {
+// sinPdf: números de las guías aprobadas que no tienen PDF; solo se avisa que quedaron fuera.
+export default function ModalImprimirGuias({ guias, sinPdf, token, onClose }) {
     const [listas, setListas] = useState(0);
     const [omitidas, setOmitidas] = useState([]); // [{ guia, motivo }]
     const [url, setUrl] = useState("");
@@ -84,6 +85,8 @@ export default function ModalImprimirGuias({ guias, token, onClose }) {
         };
     }, [guias, token]);
 
+    const noIncluidas = [...sinPdf.map((guia) => ({ guia, motivo: "No tiene PDF." })), ...omitidas];
+
     const imprimir = () => {
         try {
             visor.current.contentWindow.focus();
@@ -99,7 +102,7 @@ export default function ModalImprimirGuias({ guias, token, onClose }) {
     const documento = url && <iframe ref={visor} src={url} onLoad={imprimir} title="PDF de las guías aprobadas" style={OCULTO} />;
 
     // Todo salió bien: no hay nada que avisar
-    if (enviado && !error && !omitidas.length) return documento;
+    if (enviado && !error && !noIncluidas.length) return documento;
 
     const generando = !error && !enviado;
 
@@ -123,11 +126,11 @@ export default function ModalImprimirGuias({ guias, token, onClose }) {
                     </div>
                 )}
                 {error && <p role="alert" className="mb-0 py-4 text-center text-red-600">{error}</p>}
-                {omitidas.length > 0 && (
+                {!generando && noIncluidas.length > 0 && (
                     <div role="alert" className="max-h-60 overflow-y-auto rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                        <strong>{omitidas.length} de {guias.length} guías no se incluyeron:</strong>
+                        <strong>{noIncluidas.length} de {guias.length + sinPdf.length} guías no se incluyeron:</strong>
                         <ul className="mb-0 mt-1 list-none p-0">
-                            {omitidas.map(({ guia, motivo }) => <li key={guia}>{guia}: {motivo}</li>)}
+                            {noIncluidas.map(({ guia, motivo }) => <li key={guia}>{guia}: {motivo}</li>)}
                         </ul>
                     </div>
                 )}

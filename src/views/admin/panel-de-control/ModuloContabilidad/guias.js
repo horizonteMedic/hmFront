@@ -12,5 +12,12 @@ export const estadoDeGuia = (ordenes) => {
     return ordenes.some((orden) => orden.estado === "NO_APROBADO") ? "NO_APROBADO" : "PENDIENTE";
 };
 
+// Por qué no se puede subir o reemplazar el PDF de la guía; "" si se puede.
+// Basta una orden aprobada para que el backend lo rechace, aunque la guía aún no figure como aprobada.
+export const motivoSinSubida = (guia, ordenes) => {
+    if (!guia) return "Estas órdenes no tienen número de guía.";
+    return ordenes.some((orden) => orden.estado === "APROBADO") ? "La guía ya tiene una orden aprobada: su PDF no se puede cambiar." : "";
+};
+
 // Fecha en que se aprobó la última de sus órdenes
 export const fechaAprobacionDeGuia = (ordenes) => ordenes.map((orden) => orden.fechaAprobacion ?? "").sort().at(-1);
