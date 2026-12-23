@@ -52,7 +52,7 @@ export default function ModalBuscarNorden({ fila, token, onSeleccionar, onClose 
                 {filtro.trim().length < MINIMO_CARACTERES && <p className="text-gray-500">Escriba al menos {MINIMO_CARACTERES} caracteres.</p>}
                 {cargando && <p className="text-gray-500">Buscando...</p>}
                 {error && <p className="text-red-600">{error}</p>}
-                {resultados?.length === 0 && <p className="text-gray-500">Sin resultados.</p>}
+                {resultados?.length === 0 && <p className="text-gray-500">Sin resultados. Las órdenes de Huamachuco no se muestran.</p>}
                 {resultados?.length > 0 && (
                     <ul className="divide-y rounded border">
                         {resultados.map((opcion) => (

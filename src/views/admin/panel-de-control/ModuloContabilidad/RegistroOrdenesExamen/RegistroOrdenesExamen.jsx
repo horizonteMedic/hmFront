@@ -29,6 +29,13 @@ export default function RegistroOrdenesExamen() {
     const pendientes = claves.filter((clave) => !asignaciones[clave]?.seleccion).length;
     const completo = claves.length > 0 && pendientes === 0;
 
+    // Un mismo N° de orden con distinto paciente o documento: el backend rechaza las órdenes repetidas
+    const clavesPorOrden = new Map();
+    filas.forEach(({ orden, clave }) => {
+        if (orden) clavesPorOrden.set(orden, (clavesPorOrden.get(orden) ?? new Set()).add(clave));
+    });
+    const repetidas = [...clavesPorOrden].filter(([, distintas]) => distintas.size > 1).map(([orden]) => orden);
+
     // Filas juntas por guía, en el orden en que cada guía aparece en el Excel
     const guias = new Map();
     filas.forEach((fila) => {
@@ -90,6 +97,27 @@ export default function RegistroOrdenesExamen() {
         asignarAutomaticamente(filasNuevas, id);
     };
 
+    // Quita la orden completa (todos sus análisis); el Excel no se modifica
+    const quitarOrden = async (fila) => {
+        const { isConfirmed } = await Swal.fire({
+            title: `¿Quitar la orden ${fila.orden || "sin número"}?`,
+            text: `${fila.paciente || "Sin nombre"} no se registrará con este Excel.`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Quitar",
+            cancelButtonText: "Cancelar",
+        });
+        if (!isConfirmed) return;
+        const restantes = filas.filter((otra) => otra.clave !== fila.clave);
+        setFilas(restantes);
+        if (!restantes.length) {
+            cargaActual.current++;
+            setArchivo("");
+            setErrorLote("");
+            setCargando(false);
+        }
+    };
+
     const guardar = async () => {
         const registro = construirRegistro({ filas, asignaciones, laboratorio, nombreArchivo: archivo, usuario });
         setGuardando(true);
@@ -137,6 +165,13 @@ export default function RegistroOrdenesExamen() {
                 </div>
             )}
 
+            {repetidas.length > 0 && (
+                <div role="alert" className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    <strong>Órdenes repetidas en el Excel: {repetidas.join(", ")}.</strong>{" "}
+                    Aparecen con pacientes o documentos distintos. Quite las que sobren: si una se rechaza, no se guarda ninguna.
+                </div>
+            )}
+
             {filas.length > 0 && (
                 <>
                     <p className="mb-2 text-sm" aria-live="polite">
@@ -152,6 +187,7 @@ export default function RegistroOrdenesExamen() {
                                 key={guia}
                                 guia={guia}
                                 filas={filasGuia}
+                                onQuitar={enResumen ? undefined : quitarOrden}
                                 coincideDni={(fila) => mismoDni(asignaciones[fila.clave]?.seleccion?.dni, fila.documentoLimpio)}
                                 sinNorden={new Set(filasGuia.filter((fila) => !asignaciones[fila.clave]?.seleccion).map((fila) => fila.clave)).size}
                                 renderNorden={(fila) => (
