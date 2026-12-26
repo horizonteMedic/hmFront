@@ -80,10 +80,6 @@ const drawPatientData = (doc, datos, yInicio) => {
   celda("Fecha Nac.:", formatearFechaCorta(datos.fechaNacimiento), 92, 115);
   yPos += filaAltura;
 
-  fila();
-  celda("Ocupación:", texto(datos.ocupacion), 2, 25);
-  yPos += filaAltura;
-
   return yPos;
 };
 

@@ -123,7 +123,6 @@ const drawPatientData = (doc, datos = {}) => {
 
   drawWrapRow("Empresa:", datos.empresa, 20);
   drawWrapRow("Contrata:", datos.contrata, 20);
-  drawWrapRow("Ocupación:", datos.ocupacionPaciente || datos.ocupacion, 25);
   drawWrapRow("Cargo:", datos.cargoPaciente || datos.cargoDesempenar, 18);
 
   return yPos;

@@ -143,13 +143,6 @@ const drawPatientData = (doc, datos = {}) => {
   doc.text(datos.nivelEstudioPaciente || '', tablaInicioX + 32, yPos + 3.5);
   yPos += filaAltura;
 
-  // Fila 5: Ocupación (fila completa)
-  doc.rect(tablaInicioX, yPos, tablaAncho, filaAltura);
-  doc.setFont("helvetica", "bold");
-  doc.text("Ocupación:", tablaInicioX + 2, yPos + 3.5);
-  doc.setFont("helvetica", "normal");
-  doc.text(datos.ocupacionPaciente || '', tablaInicioX + 25, yPos + 3.5);
-  yPos += filaAltura;
 
   // Fila 6: Cargo (fila completa)
   doc.rect(tablaInicioX, yPos, tablaAncho, filaAltura);

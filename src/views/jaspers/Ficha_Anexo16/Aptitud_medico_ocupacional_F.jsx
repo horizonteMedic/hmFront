@@ -9,6 +9,8 @@ import CabeceraLogo from '../components/CabeceraLogo.jsx';
 export default async function Aptitud_Agroindustrial(data = {}, docExistente = null) {
   const doc = docExistente || new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const pageW = doc.internal.pageSize.getWidth();
+  // Examen anual: "PUESTO POSTULA" pasa a "PUESTO DE TRABAJO"
+  const esAnual = String(data.nombreExamen ?? "").toUpperCase().includes("ANUAL");
 
   const datosReales = {
     numeroHistoria: String(data.norden ?? ""), //revisar - podría ser norden del JSON
@@ -20,7 +22,6 @@ export default async function Aptitud_Agroindustrial(data = {}, docExistente = n
     empresa: String(data.empresa ?? ""),
     contratista: String(data.contrata ?? ""),
     puestoPostula: String(data.cargoPaciente ?? ""),
-    ocupacionActual: String(data.ocupacionPaciente ?? ""),
     fechaExamen: formatearFechaCorta(data.fechaDesde ?? ""),
     // Datos de color
     color: data.color || 1,
@@ -253,9 +254,8 @@ export default async function Aptitud_Agroindustrial(data = {}, docExistente = n
   // Nueva distribución: EMPRESA (fila 5) y CONTRATISTA (fila 6) ocupan cada una una fila completa
   const alturaFila5 = calcularAlturaTexto(datosFinales.empresa, 160); // EMPRESA a todo el ancho
   const alturaFila6 = calcularAlturaTexto(datosFinales.contratista, 160); // CONTRATISTA a todo el ancho
-  // PUESTO y OCUPACIÓN: cada uno en fila completa
+  // PUESTO en fila completa (la fila OCUPACIÓN se eliminó)
   const alturaFila7 = calcularAlturaTexto(datosFinales.puestoPostula, 160); // PUESTO a todo el ancho
-  const alturaFila8 = calcularAlturaTexto(datosFinales.ocupacionActual, 160); // OCUPACIÓN a todo el ancho
 
   // Dibujar líneas de la tabla con alturas dinámicas
   let yActual = tablaInicioY;
@@ -288,11 +288,7 @@ export default async function Aptitud_Agroindustrial(data = {}, docExistente = n
   doc.line(tablaInicioX, yActual, tablaInicioX + tablaAncho, yActual);
   yActual += alturaFila7;
 
-  // Línea después de fila 7
-  doc.line(tablaInicioX, yActual, tablaInicioX + tablaAncho, yActual);
-  yActual += alturaFila8;
-
-  // Línea inferior
+  // Línea inferior (después de la fila 7)
   doc.line(tablaInicioX, yActual, tablaInicioX + tablaAncho, yActual);
 
   // Líneas verticales con alturas dinámicas
@@ -337,10 +333,6 @@ export default async function Aptitud_Agroindustrial(data = {}, docExistente = n
   doc.line(tablaInicioX, yPos, tablaInicioX, yPos + alturaFila7); // Línea izquierda
   doc.line(tablaInicioX + tablaAncho, yPos, tablaInicioX + tablaAncho, yPos + alturaFila7); // Línea derecha
   yPos += alturaFila7;
-
-  // Octava fila (OCUPACIÓN) - sin división vertical
-  doc.line(tablaInicioX, yPos, tablaInicioX, yPos + alturaFila8); // Línea izquierda
-  doc.line(tablaInicioX + tablaAncho, yPos, tablaInicioX + tablaAncho, yPos + alturaFila8); // Línea derecha
 
   // === CONTENIDO DE LA TABLA ===
 
@@ -402,19 +394,15 @@ export default async function Aptitud_Agroindustrial(data = {}, docExistente = n
   dibujarTextoConSaltoLinea(datosFinales.contratista, tablaInicioX + 27, yTexto + 4, 160);
   yTexto += alturaFila6;
 
-  // Séptima fila: Puesto al que Postula (fila completa)
+  // Séptima fila: Puesto al que Postula / Puesto de Trabajo si el examen es anual (fila completa)
+  const etiquetaPuesto = esAnual ? "PUESTO DE TRABAJO :" : "PUESTO POSTULA :";
   doc.setFont("helvetica", "bold").setFontSize(8);
-  doc.text("PUESTO POSTULA :", tablaInicioX + 2, yTexto + 4);
+  doc.text(etiquetaPuesto, tablaInicioX + 2, yTexto + 4);
+  // El valor empieza tras la etiqueta (mínimo 35 mm, como antes) para no pisar la etiqueta más larga
+  const xValorPuesto = Math.max(tablaInicioX + 35, tablaInicioX + 2 + doc.getTextWidth(etiquetaPuesto) + 2);
   doc.setFont("helvetica", "normal").setFontSize(8);
-  dibujarTextoConSaltoLinea(datosFinales.puestoPostula, tablaInicioX + 35, yTexto + 4, 160);
+  dibujarTextoConSaltoLinea(datosFinales.puestoPostula, xValorPuesto, yTexto + 4, 160);
   yTexto += alturaFila7;
-
-  // Octava fila: Ocupación Actual (fila completa)
-  doc.setFont("helvetica", "bold").setFontSize(8);
-  doc.text("OCUPACIÓN :", tablaInicioX + 2, yTexto + 4);
-  doc.setFont("helvetica", "normal").setFontSize(8);
-  dibujarTextoConSaltoLinea(datosFinales.ocupacionActual, tablaInicioX + 27, yTexto + 4, 160);
-  yTexto += alturaFila8;
 
 
   yTexto += 4; // Espacio después de la fecha
@@ -727,11 +715,13 @@ export default async function Aptitud_Agroindustrial(data = {}, docExistente = n
   doc.setFont("helvetica", "normal").setFontSize(8);
   doc.text(datosFinales.fechaDesde || "", tablaAptitudInicioX + 25, yFechaTexto + 4);
 
-  // Segunda columna: Fecha hasta
-  doc.setFont("helvetica", "bold").setFontSize(8);
-  doc.text("Fecha hasta :", tablaAptitudInicioX + 50, yFechaTexto + 4);
-  doc.setFont("helvetica", "normal").setFontSize(8);
-  doc.text(datosFinales.fechaHasta || "", tablaAptitudInicioX + 70, yFechaTexto + 4);
+  // Segunda columna: Fecha hasta (no aparece si es NO APTO)
+  if (datosFinales.apto !== "NO APTO") {
+    doc.setFont("helvetica", "bold").setFontSize(8);
+    doc.text("Fecha hasta :", tablaAptitudInicioX + 50, yFechaTexto + 4);
+    doc.setFont("helvetica", "normal").setFontSize(8);
+    doc.text(datosFinales.fechaHasta || "", tablaAptitudInicioX + 70, yFechaTexto + 4);
+  }
 
   // Tercera columna: Sello y firma
   doc.setFont("helvetica", "bold").setFontSize(8);

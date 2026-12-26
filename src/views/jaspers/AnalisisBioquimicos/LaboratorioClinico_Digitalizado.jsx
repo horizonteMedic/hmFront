@@ -230,9 +230,8 @@ export default async function LaboratorioClinico_Digitalizado(data = {}, docExis
   doc.text(datosReales.estadoCivil, tablaInicioX + 125, yPos + 3.5);
   yPos += filaAltura;
 
-  // Cuarta fila: Nivel de Estudio, Ocupación (2 columnas)
+  // Cuarta fila: Nivel de Estudio (fila completa)
   doc.line(tablaInicioX, yPos, tablaInicioX, yPos + filaAltura);
-  doc.line(tablaInicioX + 100, yPos, tablaInicioX + 100, yPos + filaAltura);
   doc.line(tablaInicioX + tablaAncho, yPos, tablaInicioX + tablaAncho, yPos + filaAltura);
   doc.line(tablaInicioX, yPos, tablaInicioX + tablaAncho, yPos);
   doc.line(tablaInicioX, yPos + filaAltura, tablaInicioX + tablaAncho, yPos + filaAltura);
@@ -241,11 +240,6 @@ export default async function LaboratorioClinico_Digitalizado(data = {}, docExis
   doc.text("Nivel de Estudio:", tablaInicioX + 2, yPos + 3.5);
   doc.setFont("helvetica", "normal");
   doc.text(datosReales.nivelEstudio, tablaInicioX + 32, yPos + 3.5);
-
-  doc.setFont("helvetica", "bold");
-  doc.text("Ocupación:", tablaInicioX + 102, yPos + 3.5);
-  doc.setFont("helvetica", "normal");
-  doc.text(datosReales.ocupacion, tablaInicioX + 125, yPos + 3.5);
   yPos += filaAltura;
 
   // === SECCIÓN 2: DATOS LABORALES ===
