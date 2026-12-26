@@ -63,6 +63,7 @@ import {
   faArrowUp,
   faFileContract,
   faSearch,
+  faDownload,
   faEnvelope,
   faHandHoldingMedical,
   faUpload,
@@ -76,6 +77,7 @@ import {
   faR,
 } from "@fortawesome/free-solid-svg-icons";
 import styles from "./SistemaOcupacional.module.css";
+import "../Dashboard.css";
 import { useAuthStore } from "../../../../store/auth";
 import DrawerQuickAccess from "./Drawer/DrawerQuickAccess";
 import Espirometria from "./Espirometria/Espirometria.jsx";
@@ -246,7 +248,7 @@ const TabComponent = () => {
       <div className={styles.mainContent}>
         {activeTab === null && (
           <>
-            <div className={styles.sedeSelector} style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+            <div className={styles.sedeSelector} style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap', position: 'relative' }}>
               <select
                 className={styles.sedeSelect}
                 onChange={(e) => { setSelectSede(e.target.value), setSelectedSede(e.target.value) }}
@@ -286,6 +288,14 @@ const TabComponent = () => {
                   }}
                 />
               </div>
+              <a
+                href="/MANUAL-DEL-SISTEMA-OCUPACIONAL.pdf"
+                download="MANUAL-DEL-SISTEMA-OCUPACIONAL.pdf"
+                className="download-button !right-6 max-xl:!static"
+              >
+                <FontAwesomeIcon icon={faDownload} className="download-button-icon" />
+                <span className="download-button-text">Descargar Manual Ocupacional</span>
+              </a>
             </div>
             <div className={styles.gridContainer}>
               {(() => {
