@@ -7,16 +7,24 @@ const BASE = "/api/v01/ct/contabilidad/ordenesExamen";
 
 const ERROR_LOTE = "No se pudieron obtener los N° de orden automáticamente.";
 
-// POST { documentos: [...] } -> [{ norden, dni, nombres }]; un documento con varios nordens se repite.
+// POST { documentos: [...] } -> [{ norden, dni, nombres, sede, sedeNombre }] de todas las sedes; un documento con varios nordens se repite.
 export const obtenerNordenPorDocumentos = async (documentos, token) => {
     const lista = await postJson(`${BASE}/nordenPorDocumentos`, { documentos }, token, ERROR_LOTE);
     if (!Array.isArray(lista)) throw new Error(ERROR_LOTE);
     return lista;
 };
 
-// GET ?filtro=<dni o nombre> -> [{ norden, dni, nombres }] (hasta 50)
-export const buscarNorden = (filtro, token) =>
-    getLista(`${BASE}/buscarNorden?${new URLSearchParams({ filtro })}`, token, "No se pudo realizar la búsqueda.");
+// GET ?filtro=<dni o nombre> o ?norden=<n>, nunca ambos; `sede` (código) es opcional.
+// -> [{ norden, dni, nombres, sede, sedeNombre }]
+export const buscarNorden = ({ filtro, norden, sede }, token) => {
+    const params = new URLSearchParams(norden ? { norden } : { filtro });
+    if (sede) params.set("sede", sede);
+    return getLista(`${BASE}/buscarNorden?${params}`, token, "No se pudo realizar la búsqueda.");
+};
+
+// GET -> [{ codigoSede, nombreSede }]
+export const listarSedes = (token) =>
+    getLista("/api/v01/ct/sede/listadoSedesHabilitados", token, "No se pudieron obtener las sedes.");
 
 // POST con todas las órdenes del Excel (ver construirRegistro.js) -> { registradas }
 export const registrarOrdenes = (registro, token) =>

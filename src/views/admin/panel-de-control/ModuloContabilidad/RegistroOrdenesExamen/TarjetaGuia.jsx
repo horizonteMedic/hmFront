@@ -23,8 +23,9 @@ const Dato = ({ titulo, valor }) => (
     </div>
 );
 
+// esOtraSede(fila): true si su norden no es de Piérola; la fila se muestra tachada
 // onQuitar(fila): quita la orden completa; sin él no se muestra el botón
-export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coincideDni, onQuitar }) {
+export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coincideDni, esOtraSede, onQuitar }) {
     const [primera] = filas;
     const completa = sinNorden === 0;
 
@@ -68,10 +69,10 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-slate-700">
                         {filas.map((fila, i) => (
-                            <tr key={fila.id} className="hover:bg-bebe-50">
+                            <tr key={fila.id} className={esOtraSede(fila) ? "bg-red-50" : "hover:bg-bebe-50"}>
                                 <td className="px-4 py-3">{renderNorden(fila)}</td>
                                 {COLUMNAS_FILA.map((columna) => (
-                                    <td key={columna.key} className={`px-2 py-3 ${MONTOS.includes(columna.key) ? "text-right tabular-nums" : ""}`}>
+                                    <td key={columna.key} className={`px-2 py-3 ${MONTOS.includes(columna.key) ? "text-right tabular-nums" : ""} ${esOtraSede(fila) ? "text-slate-400 line-through" : ""}`}>
                                         {fila[columna.key]}
                                         {columna.key === "documento" && coincideDni(fila) && <CheckDni />}
                                     </td>
