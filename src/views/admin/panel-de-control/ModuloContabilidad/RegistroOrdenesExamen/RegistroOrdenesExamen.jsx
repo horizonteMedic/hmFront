@@ -8,6 +8,7 @@ import { construirRegistro } from "./construirRegistro";
 import CeldaNorden from "./CeldaNorden";
 import TarjetaGuia from "./TarjetaGuia";
 import ModalBuscarNorden from "./ModalBuscarNorden";
+import { esDeOtraSede } from "./sedes";
 
 const BOTON = "rounded px-4 py-2 font-semibold shadow disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -27,7 +28,9 @@ export default function RegistroOrdenesExamen() {
 
     const claves = [...new Set(filas.map((fila) => fila.clave))];
     const pendientes = claves.filter((clave) => !asignaciones[clave]?.seleccion).length;
+    const deOtraSede = claves.filter((clave) => esDeOtraSede(asignaciones[clave]?.seleccion)).length;
     const completo = claves.length > 0 && pendientes === 0;
+    const puedeGuardar = completo && deOtraSede === 0; // las de otra sede se tienen que quitar antes
 
     // Un mismo N° de orden con distinto paciente o documento: el backend rechaza las órdenes repetidas
     const clavesPorOrden = new Map();
@@ -59,10 +62,11 @@ export default function RegistroOrdenesExamen() {
                 const nuevas = { ...previas };
                 filasNuevas.forEach((fila) => {
                     if (nuevas[fila.clave]) return; // no pisa lo que ya eligió o borró el usuario
-                    // Del mayor al menor: con varias opciones se selecciona el norden mayor (el usuario puede cambiarlo)
+                    // Primero las de Piérola y luego del mayor al menor: se selecciona la primera (el usuario puede cambiarla).
+                    // Si solo hay de otras sedes también se vincula, pero la fila sale tachada.
                     const opciones = resultado
                         .filter((item) => item.norden && String(item.dni) === fila.documentoLimpio)
-                        .sort((a, b) => b.norden - a.norden);
+                        .sort((a, b) => esDeOtraSede(a) - esDeOtraSede(b) || b.norden - a.norden);
                     if (!opciones.length) return;
                     nuevas[fila.clave] = { seleccion: opciones[0], auto: true, opciones };
                 });
@@ -172,6 +176,13 @@ export default function RegistroOrdenesExamen() {
                 </div>
             )}
 
+            {deOtraSede > 0 && (
+                <div role="alert" className="mb-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
+                    <strong>{deOtraSede === 1 ? "1 orden no es" : `${deOtraSede} órdenes no son`} de la sede de Piérola.</strong>{" "}
+                    {deOtraSede === 1 ? "Aparece tachada y se tiene que eliminar para continuar." : "Aparecen tachadas y se tienen que eliminar para continuar."}
+                </div>
+            )}
+
             {filas.length > 0 && (
                 <>
                     <p className="mb-2 text-sm" aria-live="polite">
@@ -189,6 +200,7 @@ export default function RegistroOrdenesExamen() {
                                 filas={filasGuia}
                                 onQuitar={enResumen ? undefined : quitarOrden}
                                 coincideDni={(fila) => mismoDni(asignaciones[fila.clave]?.seleccion?.dni, fila.documentoLimpio)}
+                                esOtraSede={(fila) => esDeOtraSede(asignaciones[fila.clave]?.seleccion)}
                                 sinNorden={new Set(filasGuia.filter((fila) => !asignaciones[fila.clave]?.seleccion).map((fila) => fila.clave)).size}
                                 renderNorden={(fila) => (
                                     <CeldaNorden
@@ -210,12 +222,12 @@ export default function RegistroOrdenesExamen() {
                             <>
                                 <span className="py-2 text-sm text-gray-500">Revise las órdenes antes de guardar.</span>
                                 <button type="button" disabled={guardando} onClick={() => setEnResumen(false)} className={`${BOTON} bg-gray-200 text-gray-700`}>Volver a editar</button>
-                                <button type="button" disabled={guardando || !completo} onClick={guardar} className={`${BOTON} bg-emerald-600 text-white`}>
+                                <button type="button" disabled={guardando || !puedeGuardar} onClick={guardar} className={`${BOTON} bg-emerald-600 text-white`}>
                                     {guardando ? "Guardando..." : "Guardar"}
                                 </button>
                             </>
                         ) : (
-                            <button type="button" disabled={!completo} onClick={() => setEnResumen(true)} className={`${BOTON} bg-primario text-white`}>
+                            <button type="button" disabled={!puedeGuardar} onClick={() => setEnResumen(true)} className={`${BOTON} bg-primario text-white`}>
                                 Continuar
                             </button>
                         )}

@@ -2,6 +2,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSearch, faTimes } from "@fortawesome/free-solid-svg-icons";
 import CheckDni, { mismoDni } from "../CheckDni";
 import SelectorNorden from "./SelectorNorden";
+import { AvisoOtraSede, esDeOtraSede } from "./sedes";
 
 const EtiquetaAuto = () => (
     <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase text-green-700">Auto</span>
@@ -15,7 +16,7 @@ const InfoPaciente = ({ seleccion, documentoFila, conNombre }) => (
     </p>
 );
 
-// asignacion: { seleccion: {norden, dni, nombres} | null, auto: boolean, opciones: [] }
+// asignacion: { seleccion: {norden, dni, nombres, sede, sedeNombre} | null, auto: boolean, opciones: [] }
 export default function CeldaNorden({ asignacion, documentoFila, cargando, soloLectura, onElegir, onBorrar, onBuscar }) {
     const { seleccion = null, auto = false, opciones = [] } = asignacion ?? {};
 
@@ -32,12 +33,13 @@ export default function CeldaNorden({ asignacion, documentoFila, cargando, soloL
     const variasOpciones = opciones.length > 1;
 
     const conSelector = variasOpciones && !soloLectura;
+    const otraSede = esDeOtraSede(seleccion);
 
     return (
         <div>
             {conSelector && <SelectorNorden opciones={opciones} seleccion={seleccion} onElegir={onElegir} />}
             <div className="flex items-center gap-2">
-                {!conSelector && <strong>{seleccion.norden}</strong>}
+                {!conSelector && <strong className={otraSede ? "line-through" : ""}>{seleccion.norden}</strong>}
                 {auto && <EtiquetaAuto />}
                 {!soloLectura && (
                     <button type="button" onClick={onBorrar} aria-label="Borrar norden" title="Borrar y buscar otro" className="px-1 text-gray-400 hover:text-red-600">
@@ -46,6 +48,7 @@ export default function CeldaNorden({ asignacion, documentoFila, cargando, soloL
                 )}
             </div>
             {seleccion && <InfoPaciente seleccion={seleccion} documentoFila={documentoFila} conNombre={!conSelector} />}
+            {otraSede && <AvisoOtraSede orden={seleccion} />}
         </div>
     );
 }

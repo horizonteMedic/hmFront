@@ -4,7 +4,7 @@ import 'react-datepicker/dist/react-datepicker.css';
 import { format } from 'date-fns';
 import Swal from 'sweetalert2';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFileImport, faPlus, faUpload } from '@fortawesome/free-solid-svg-icons';
+import { faFileImport, faPlus, faTags, faUpload } from '@fortawesome/free-solid-svg-icons';
 import { SearchPacienteDNI } from '../../model/AdminPaciente';
 import { SubmitHistoriaC } from '../../model/AdminHistoriaC';
 import { getMasivoimport, ImportData } from '../../controller/HC';
@@ -27,6 +27,7 @@ import ModalPreCarga from '../modals/modalPreCargaTable/ModalPreCargaTable.jsx';
 import ReportePacientes from '../modals/modalReportePacientes/ModalReportePacientes.jsx';
 import ReportePacientes2 from '../modals/modalReportePacientes2/ModalReportePacientes2.jsx';
 import ModalContabilidad from '../modals/modalContabilidad/ModalContabilidad.jsx';
+import ModalTarifarioSynlab from '../../../Laboratorio/TarifarioSynlab/ModalTarifarioSynlab.jsx';
 import { contratasConRuc, rucDe, unirSinDuplicados } from '../opcionesEmpresa.js';
 import TablaHistorias from './TablaHistorias.jsx';
 import { useListadoHistorias } from './useListadoHistorias.js';
@@ -74,7 +75,7 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
   const [buscandoPaciente, setBuscandoPaciente] = useState(false);
   const [precioEditable, setPrecioEditable] = useState(false);
   const [mostrarErrores, setMostrarErrores] = useState(false);
-  const [modal, setModal] = useState(null); // 'empresa' | 'contrata' | 'masiva' | 'preCarga' | 'reportePacientes' | 'reportePacientes2' | 'contabilidad'
+  const [modal, setModal] = useState(null); // 'empresa' | 'contrata' | 'masiva' | 'preCarga' | 'reportePacientes' | 'reportePacientes2' | 'contabilidad' | 'tarifario'
   const [opcionesPreCarga, setOpcionesPreCarga] = useState([]);
   const [agregadas, setAgregadas] = useState({ empresas: [], contratas: [] }); // creadas desde los modales: aún no están en la lista del backend
   const [cargaId, setCargaId] = useState(0); // cambia cada vez que se carga una historia de la tabla (aunque sea la misma)
@@ -364,6 +365,9 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
             <FontAwesomeIcon icon={faUpload} /> Subida Masiva
           </button>
         )}
+        <button type="button" onClick={() => setModal('tarifario')} className="pointer-events-auto rounded bg-primario px-4 py-2 text-white hover:opacity-90 flex items-center gap-2">
+          <FontAwesomeIcon icon={faTags} /> Tarifario SynLab
+        </button>
       </AccionesRegistroHeader>
 
       <div className="grid grid-cols-1 items-stretch gap-x-3 gap-y-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -856,6 +860,7 @@ const AperturaExamenesPreOcup = ({ listas, DNIG, selectedSede, token, userlogued
       {modal === 'reportePacientes' && <ReportePacientes onClose={cerrarModal} sede={selectedSede} token={token} />}
       {modal === 'reportePacientes2' && <ReportePacientes2 onClose={cerrarModal} sede={selectedSede} token={token} />}
       {modal === 'contabilidad' && <ModalContabilidad onClose={cerrarModal} sede={selectedSede} token={token} />}
+      {modal === 'tarifario' && <ModalTarifarioSynlab onClose={cerrarModal} />}
     </div>
   );
 };

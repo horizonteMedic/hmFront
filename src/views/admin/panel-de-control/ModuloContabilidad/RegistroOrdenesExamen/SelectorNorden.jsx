@@ -2,16 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
+import { esDeOtraSede, nombreSede } from "./sedes";
 
 const ANCHO_MINIMO_LISTA = 340;
 
-// Cada opción en 2 filas: "norden — dni" y el nombre (un <select> nativo no puede partir el texto en filas)
-const Opcion2Filas = ({ opcion }) => (
-    <>
-        <span className="block font-semibold">{opcion.norden} — {opcion.dni}</span>
-        <span className="block whitespace-normal">{opcion.nombres}</span>
-    </>
-);
+// Cada opción en 2 filas: "norden — dni" y el nombre, más la sede si no es Piérola (un <select> nativo no puede partir el texto en filas)
+const Opcion2Filas = ({ opcion }) => {
+    const otraSede = esDeOtraSede(opcion);
+    const tachado = otraSede ? "line-through" : "";
+    return (
+        <>
+            <span className={`block font-semibold ${tachado}`}>{opcion.norden} — {opcion.dni}</span>
+            <span className={`block whitespace-normal ${tachado}`}>{opcion.nombres}</span>
+            {otraSede && <span className="block text-xs font-semibold text-red-700">Otra sede: {nombreSede(opcion)}</span>}
+        </>
+    );
+};
 
 export default function SelectorNorden({ opciones, seleccion, onElegir }) {
     const [lista, setLista] = useState(null); // null: cerrada; { left, top, width }: abierta
@@ -80,9 +86,9 @@ export default function SelectorNorden({ opciones, seleccion, onElegir }) {
                     className="z-50 m-0 max-h-72 list-none divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200 bg-white p-0 text-sm text-slate-700 shadow-lg"
                 >
                     {opciones.map((opcion) => {
-                        const activa = opcion.norden === seleccion?.norden;
+                        const activa = opcion.norden === seleccion?.norden && opcion.sede === seleccion?.sede;
                         return (
-                            <li key={opcion.norden} role="option" aria-selected={activa}>
+                            <li key={`${opcion.sede}-${opcion.norden}`} role="option" aria-selected={activa}>
                                 <button
                                     type="button"
                                     onClick={() => elegir(opcion)}
