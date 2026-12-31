@@ -18,7 +18,7 @@ export function AvisoOtraSede({ orden }) {
     return (
         <span className="mt-1 block text-xs font-semibold text-red-700">
             <FontAwesomeIcon icon={faTriangleExclamation} className="mr-1" />
-            Se tiene que eliminar: no es de la sede de Piérola ({nombreSede(orden)}).
+            Se tiene que eliminar la guía: no es de la sede de Piérola ({nombreSede(orden)}).
         </span>
     );
 }
