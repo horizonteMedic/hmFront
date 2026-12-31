@@ -36,8 +36,6 @@ import {
   CAMPOS_OFTALMOLOGIA_PARTE_II,
   CAMPOS_OFTALMOLOGIA_PARTE_III,
 } from "./camposOftalmologia";
-import FilaAgudezaVisual, { LeyendaAgudeza } from "./FilaAgudezaVisual";
-import { aplicarAgudeza, GRUPOS_AGUDEZA, siguienteCampoAgudeza } from "./agudezaVisual";
 
 const tabla = TABLA_OFTALMOLOGIA;
 const today = getToday();
@@ -304,6 +302,10 @@ export default function OftalmologiaOhla({ nOrdenInicial, onGuardado }) {
     }
   };
 
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    setForm((f) => ({ ...f, [name]: value == "" ? "00" : value }));
+  };
   // const handleClear = () => {
   //   setForm(initialFormState);
   // };
@@ -379,8 +381,64 @@ export default function OftalmologiaOhla({ nOrdenInicial, onGuardado }) {
     });
   };
 
-  const handleAgudeza = (name, value) => setForm((prev) => aplicarAgudeza(prev, name, value));
+  function obtenerGrado(valor) {
+    const mapa = {
+      "20/20": { tipo: "", nivel: "NINGUNA" },
+      "20/25": { tipo: "AMETROPIA", nivel: "LEVE" },
+      "20/30": { tipo: "AMETROPIA", nivel: "LEVE" },
+      "20/40": { tipo: "AMETROPIA", nivel: "LEVE" },
+      "20/50": { tipo: "AMETROPIA", nivel: "MODERADA" },
+      "20/70": { tipo: "AMETROPIA", nivel: "MODERADA" },
+      "20/100": { tipo: "AMETROPIA", nivel: "SEVERA" },
+      "20/150": { tipo: "AMETROPIA", nivel: "SEVERA" },
+      "20/200": { tipo: "AMETROPIA", nivel: "SEVERA" },
+      "20/400": { tipo: "AMETROPIA", nivel: "SEVERA" },
+    };
+    return mapa[valor] || { tipo: "", nivel: "" };
+  }
 
+  function generarDiagnosticoLejos() {
+    const od = obtenerGrado(form.vl_sinc_od);
+    const oi = obtenerGrado(form.vl_sinc_oi);
+
+    if (od.nivel === "NINGUNA" && oi.nivel === "NINGUNA") return "NINGUNA";
+
+    // Caso bilateral del mismo nivel
+    if (od.tipo && oi.tipo && od.nivel === oi.nivel) {
+      return `${od.tipo} ${od.nivel} BILATERAL`;
+    }
+
+    // Caso cuando ambos son ametropía pero diferentes grados
+    if (od.tipo && oi.tipo) {
+      return `${od.tipo} ${od.nivel} OJO DERECHO Y ${oi.nivel} OJO IZQUIERDO`;
+    }
+
+    // Caso mixto
+    return `${od.tipo ? od.tipo + " " + od.nivel : od.nivel} OJO DERECHO Y ${oi.tipo ? oi.tipo + " " + oi.nivel : oi.nivel
+      } OJO IZQUIERDO`;
+  }
+
+  function generarDiagnosticoCerca() {
+    const od = obtenerGrado(form.vc_sinc_od);
+    const oi = obtenerGrado(form.vc_sinc_oi);
+    const edad = parseInt(form.edad);
+
+    if (form.vc_sinc_od == "00" || form.vc_sinc_oi == "00") return "";
+
+    // Caso sin ametropía en ambos
+    if (od.nivel === "NINGUNA" && oi.nivel === "NINGUNA") {
+      return "NINGUNA";
+    }
+
+    // Diagnóstico según edad
+    if (edad >= 18 && edad <= 39) {
+      return "HIPERMETROPIA";
+    } else if (edad >= 40) {
+      return "PRESBICIA";
+    }
+
+    return "";
+  }
   useEffect(() => {
     // Registro existente sin habilitar: se respeta el diagnóstico guardado en vez de regenerarlo al cargar.
     if (camposDeshabilitados) return;
@@ -1454,35 +1512,173 @@ export default function OftalmologiaOhla({ nOrdenInicial, onGuardado }) {
               <div className="text-blue-700 font-semibold text-center mb-4">
                 EXPOSICIÓN OCUPACIONAL
               </div>
-              <LeyendaAgudeza />
-              {GRUPOS_AGUDEZA.map((grupo) => (
-                <div key={grupo.titulo} className={`border rounded-lg overflow-hidden ${grupo.borde}`}>
-                  <div className={`px-3 py-1.5 text-white text-[13px] font-semibold ${grupo.encabezado}`}>
-                    {grupo.titulo}
-                  </div>
-                  {grupo.bloques.map((bloque, idx) => (
-                    <div
-                      key={bloque.titulo}
-                      className={`flex items-center gap-2 px-3 py-2 ${idx > 0 ? "border-t border-gray-300" : ""} ${idx % 2 ? "bg-gray-100" : "bg-white"}`}
-                    >
-                      <span className="w-[110px] shrink-0 font-semibold">{bloque.titulo}</span>
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                        {bloque.filas.map(({ name, ojo }) => (
-                          <FilaAgudezaVisual
-                            key={name}
-                            name={name}
-                            ojo={ojo}
-                            label={`${grupo.titulo}, ${bloque.titulo}, ${ojo}`}
-                            value={form[name]}
-                            onSelect={handleAgudeza}
-                            onEnter={(e) => handleNextFocus(e, siguienteCampoAgudeza(name))}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ))}
+              <div className="grid grid-cols-7 gap-4 items-center mb-1 ">
+                <div className=""></div>
+                <span className="text-center font-semibold col-span-2">
+                  Sin Correctores
+                </span>
+                <span className="text-center font-semibold col-span-2">
+                  Con Correctores
+                </span>
+                <span className="text-center font-semibold col-span-2">
+                  Con Agujero Estenopeico
+                </span>
+              </div>
+              <div className="grid grid-cols-7 gap-4 items-center mb-1">
+                <div className=""></div>
+                <span className="text-center font-semibold">O.D.</span>
+                <span className="text-center font-semibold">O.I.</span>
+                <span className="text-center font-semibold">O.D.</span>
+                <span className="text-center font-semibold">O.I.</span>
+                <span className="text-center font-semibold">O.D.</span>
+                <span className="text-center font-semibold">O.I.</span>
+              </div>
+              <div className="grid grid-cols-7 gap-4 items-center mb-1">
+                <span className="font-semibold">Visión de Cerca:</span>
+                <input
+                  name="vc_sinc_od"
+                  value={form.vc_sinc_od}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "vc_sinc_oi")}
+                  className="border rounded px-2 py-1"
+                />
+                <input
+                  name="vc_sinc_oi"
+                  value={form.vc_sinc_oi}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => {
+                    handleNextFocus(e, "vl_sinc_od");
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const diagnosticoCerca = generarDiagnosticoCerca()
+                      setForm((prev) => ({
+                        ...prev,
+                        presenciaPterigion: diagnosticoCerca,
+                        presenciaPterigionCie10: diagnosticoCerca ?
+                          diagnosticoCerca.includes("HIPERMETROPIA") ? "CIE 10: H52.0 - HIPERMETROPÍA" :
+                            diagnosticoCerca.includes("PRESBICIA") ? "CIE 10: H52.4 - PRESBICIA" : ""
+                          : ""
+                      }));
+                    }
+                  }}
+                  className="border rounded px-2 py-1"
+                />
+                <input
+                  name="vc_conc_od"
+                  value={form.vc_conc_od}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "vc_conc_oi")}
+                  className="border rounded px-2 py-1 "
+                />
+                <input
+                  name="vc_conc_oi"
+                  value={form.vc_conc_oi}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "vl_conc_od")}
+                  className="border rounded px-2 py-1 "
+                />
+                <input
+                  name="vc_agujero_od"
+                  value={form.vc_agujero_od}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "vc_agujero_oi")}
+                  className="border rounded px-2 py-1 "
+                />
+                <input
+                  name="vc_agujero_oi"
+                  value={form.vc_agujero_oi}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "vl_agujero_od")}
+                  className="border rounded px-2 py-1 "
+                />
+              </div>
+              <div className="grid grid-cols-7 gap-4 items-center mb-1">
+                <span className="font-semibold">Visión de Lejos:</span>
+                <input
+                  name="vl_sinc_od"
+                  value={form.vl_sinc_od}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "vl_sinc_oi")}
+                  className="border rounded px-2 py-1"
+                />
+                <input
+                  name="vl_sinc_oi"
+                  value={form.vl_sinc_oi}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => {
+                    handleNextFocus(e, "vc_conc_od");
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const diagnosticoLejos = generarDiagnosticoLejos()
+                      setForm((prev) => ({
+                        ...prev,
+                        enfOculares: diagnosticoLejos,
+                        enfOcularesCie10: diagnosticoLejos ? diagnosticoLejos.includes("AMETROPIA") ? "CIE 10: H54.7 - DISMINUCIÓN DE LA AGUDEZA VISUAL, SIN ESPECIFICACIÓN" : "" : ""
+                      }));
+                    }
+                  }}
+                  className="border rounded px-2 py-1"
+                />
+                <input
+                  name="vl_conc_od"
+                  value={form.vl_conc_od}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "vl_conc_oi")}
+                  className="border rounded px-2 py-1 "
+                />
+                <input
+                  name="vl_conc_oi"
+                  value={form.vl_conc_oi}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "vc_agujero_od")}
+                  className="border rounded px-2 py-1 "
+                />
+                <input
+                  name="vl_agujero_od"
+                  value={form.vl_agujero_od}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "vl_agujero_oi")}
+                  className="border rounded px-2 py-1 "
+                />
+                <input
+                  name="vl_agujero_oi"
+                  value={form.vl_agujero_oi}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "bino_sinc")}
+                  className="border rounded px-2 py-1 "
+                />
+              </div>
+              <div className="grid grid-cols-7 gap-4 items-center">
+                <span className="font-semibold">Binocular (Reev.):</span>
+                <input
+                  name="bino_sinc"
+                  value={form.bino_sinc}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "bino_conc")}
+                  className="border rounded px-2 py-1 col-span-2"
+                />
+                <input
+                  name="bino_conc"
+                  value={form.bino_conc}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={(e) => handleNextFocus(e, "reflejos_pupilares")}
+                  className="border rounded px-2 py-1 col-span-2"
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-5 gap-2 mb-1 items-center">
