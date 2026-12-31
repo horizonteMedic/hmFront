@@ -1,7 +1,7 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck } from "@fortawesome/free-solid-svg-icons";
 
-// true si el DNI del norden es el mismo que el documento (ya limpio) de la fila del Excel
+// true si el DNI del norden es el mismo que el documento (ya limpio) de la fila de la guía
 export const mismoDni = (dniNorden, documentoFila) =>
     Boolean(documentoFila) && String(dniNorden ?? "").trim() === documentoFila;
 

@@ -3,9 +3,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import ModalBase from "../../ModuloSalud/components/ModalBase";
 import { subirPdfGuia } from "../controllerContabilidad";
-import { esPdf, guiaDeArchivo } from "../guias";
+import { esPdf, guiaDeArchivo, procesarEnParalelo } from "../guias";
 
-const SUBIDAS_SIMULTANEAS = 3;
 const BOTON = "rounded px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
 const ESTADOS = {
@@ -23,19 +22,20 @@ const problemaDe = (item, items, guiasBloqueadas) => {
     return "";
 };
 
+const aItem = (archivo, error = "") => ({ id: crypto.randomUUID(), archivo, guia: guiaDeArchivo(archivo.name), estado: "LISTO", error });
+
 // Subida masiva: la guía de cada PDF se toma del nombre del archivo.
 // guiasBloqueadas: Set con las guías del listado que ya no admiten cambios; onSubida(guia): se llama por cada PDF subido.
-export default function ModalSubirGuias({ laboratorio, token, guiasBloqueadas, onSubida, onClose }) {
-    const [items, setItems] = useState([]); // { id, archivo, guia, estado, error }
+// iniciales: [{ archivo, error }] con los que abre la lista, para reintentar los que fallaron en otra pantalla.
+export default function ModalSubirGuias({ laboratorio, token, guiasBloqueadas, iniciales = [], onSubida, onClose }) {
+    const [items, setItems] = useState(() => iniciales.map(({ archivo, error }) => aItem(archivo, error))); // { id, archivo, guia, estado, error }
     const [subiendo, setSubiendo] = useState(false);
 
     const porSubir = items.filter((item) => item.estado !== "SUBIDO" && !problemaDe(item, items, guiasBloqueadas));
     const subidos = items.filter((item) => item.estado === "SUBIDO").length;
 
     const agregar = (event) => {
-        const nuevos = [...event.target.files].map((archivo) => ({
-            id: crypto.randomUUID(), archivo, guia: guiaDeArchivo(archivo.name), estado: "LISTO", error: "",
-        }));
+        const nuevos = [...event.target.files].map((archivo) => aItem(archivo));
         event.target.value = ""; // permite volver a elegir el mismo archivo
         setItems((previos) => [...previos, ...nuevos]);
     };
@@ -44,22 +44,18 @@ export default function ModalSubirGuias({ laboratorio, token, guiasBloqueadas, o
     const actualizar = (id, cambios) => setItems((previos) => previos.map((item) => (item.id === id ? { ...item, ...cambios } : item)));
 
     const subir = async () => {
-        const cola = [...porSubir];
         setSubiendo(true);
         // Un archivo que falla no detiene a los demás
-        const procesar = async () => {
-            for (let item = cola.shift(); item; item = cola.shift()) {
-                actualizar(item.id, { estado: "SUBIENDO", error: "" });
-                try {
-                    await subirPdfGuia({ laboratorio, guia: item.guia, archivo: item.archivo }, token);
-                    actualizar(item.id, { estado: "SUBIDO" });
-                    onSubida(item.guia);
-                } catch (error) {
-                    actualizar(item.id, { estado: "LISTO", error: error.message });
-                }
+        await procesarEnParalelo(porSubir, async (item) => {
+            actualizar(item.id, { estado: "SUBIENDO", error: "" });
+            try {
+                await subirPdfGuia({ laboratorio, guia: item.guia, archivo: item.archivo }, token);
+                actualizar(item.id, { estado: "SUBIDO" });
+                onSubida?.(item.guia);
+            } catch (error) {
+                actualizar(item.id, { estado: "LISTO", error: error.message });
             }
-        };
-        await Promise.all(Array.from({ length: SUBIDAS_SIMULTANEAS }, procesar));
+        });
         setSubiendo(false);
     };
 

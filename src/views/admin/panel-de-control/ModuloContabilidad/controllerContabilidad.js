@@ -26,7 +26,7 @@ export const buscarNorden = ({ filtro, norden, sede }, token) => {
 export const listarSedes = (token) =>
     getLista("/api/v01/ct/sede/listadoSedesHabilitados", token, "No se pudieron obtener las sedes.");
 
-// POST con todas las órdenes del Excel (ver construirRegistro.js) -> { registradas }
+// POST con todas las órdenes de los PDF (ver construirRegistro.js) -> { registradas }
 export const registrarOrdenes = (registro, token) =>
     postJson(`${BASE}/registrar`, registro, token, "No se pudieron guardar las órdenes.");
 

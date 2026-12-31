@@ -8,7 +8,7 @@ const ETIQUETA = "mb-1 block text-xs font-semibold uppercase tracking-wide text-
 const CAMPO = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-bebe-500 focus:ring-2 focus:ring-bebe-200";
 
 // Grupo de opciones tipo "chip" (una sola elegible)
-function Opciones({ nombre, opciones, valor, onChange, columnas = "grid-cols-2 sm:grid-cols-4" }) {
+export function Opciones({ nombre, opciones, valor, onChange, columnas = "grid-cols-2 sm:grid-cols-4" }) {
     return (
         <div role="radiogroup" aria-label={nombre} className={`grid gap-2 ${columnas}`}>
             {opciones.map((opcion) => {

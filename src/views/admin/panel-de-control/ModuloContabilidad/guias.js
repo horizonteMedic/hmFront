@@ -6,6 +6,17 @@ export const guiaDeArchivo = (nombre) => {
 
 export const esPdf = (archivo) => archivo.type === "application/pdf" || /\.pdf$/i.test(archivo.name);
 
+const SUBIDAS_SIMULTANEAS = 3;
+
+// Ejecuta la tarea (async) con cada elemento, de a pocos a la vez. La tarea maneja sus propios errores.
+export const procesarEnParalelo = async (elementos, tarea) => {
+    const cola = [...elementos];
+    const procesar = async () => {
+        while (cola.length) await tarea(cola.shift());
+    };
+    await Promise.all(Array.from({ length: SUBIDAS_SIMULTANEAS }, procesar));
+};
+
 // Una guía está aprobada solo cuando todas sus órdenes lo están
 export const estadoDeGuia = (ordenes) => {
     if (ordenes.length && ordenes.every((orden) => orden.estado === "APROBADO")) return "APROBADO";

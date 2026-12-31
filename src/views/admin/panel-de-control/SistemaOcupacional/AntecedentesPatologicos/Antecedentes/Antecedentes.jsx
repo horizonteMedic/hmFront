@@ -23,6 +23,16 @@ const tabsReproduccion = [
   },
 ];
 
+// Lo que coloca el botón "Niega" en los antecedentes familiares
+const FAMILIARES_NIEGA = {
+  padre: "NIEGA",
+  madre: "NIEGA",
+  hermanos: "NIEGA",
+  hijos: "NIEGA",
+  esposaConyuge: "NIEGA",
+  carnetConadis: "NO",
+};
+
 export default function Antecedentes({
   form,
   setForm,
@@ -48,6 +58,15 @@ export default function Antecedentes({
 
   // La lista de operaciones se revierte junto con los ids eliminados
   const quirurgicosEditados = isFieldEdited("antecedentes") || isFieldEdited("antecedentesEliminados");
+
+  // Solo llena los campos vacíos: no borra un antecedente ya escrito
+  const handleNiegaFamiliares = () =>
+    setForm(prev => ({
+      ...prev,
+      ...Object.fromEntries(
+        Object.entries(FAMILIARES_NIEGA).map(([campo, valor]) => [campo, prev[campo]?.trim() ? prev[campo] : valor])
+      ),
+    }));
 
   const handleAgregar = () => {
     if (disabled) return;
@@ -284,7 +303,21 @@ export default function Antecedentes({
       </SectionFieldset>
 
       {/* Antecedentes Patológicos Familiares */}
-      <SectionFieldset legend="Antecedentes Patológicos Familiares" className="space-y-3">
+      <SectionFieldset
+        legend="Antecedentes Patológicos Familiares"
+        className="space-y-3"
+        actions={
+          <button
+            type="button"
+            onClick={handleNiegaFamiliares}
+            disabled={disabled}
+            title="Llenar los campos vacíos con NIEGA (CONADIS: NO)"
+            className="rounded bg-white px-3 py-1 font-semibold text-primario hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Niega
+          </button>
+        }
+      >
         <InputTextOneLine
           label="Padre Especifique"
           name="padre"

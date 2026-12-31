@@ -30,6 +30,18 @@ body {
   animation: fieldErrorIn 0.2s ease-out;
 }
 
+/* Fundido suave de contenido que aparece o se reemplaza */
+@keyframes aparecer {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-aparecer {
+  animation: aparecer 0.35s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-aparecer { animation: none; }
+}
+
 /* para textos */
 .color-blanco{
   color: #ffffff;

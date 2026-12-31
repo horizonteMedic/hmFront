@@ -1,6 +1,6 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faFileInvoice, faTrash } from "@fortawesome/free-solid-svg-icons";
-import { COLUMNAS } from "./leerExcel";
+import { COLUMNAS } from "./extraerGuia";
 import CheckDni from "../CheckDni";
 
 // Datos comunes a toda la guía: van en la cabecera de la tarjeta y no se repiten por fila
@@ -8,9 +8,8 @@ const EN_CABECERA = ["cliente", "guia", "fechaRegistro", "cantidadPaciente"];
 const COLUMNAS_FILA = COLUMNAS.filter((columna) => !EN_CABECERA.includes(columna.key));
 const MONTOS = ["subTotal", "igv", "total", "monto"];
 
-// Anchos fijos (suman 100 con las columnas del norden y de quitar) para que las columnas queden alineadas entre tarjetas
-const ANCHO_NORDEN = "18%"; // el selector muestra "norden — dni" y el nombre en 2 filas
-const ANCHO_QUITAR = "4%";
+// Anchos fijos (suman 100 con la columna del norden) para que las columnas queden alineadas entre tarjetas
+const ANCHO_NORDEN = "22%"; // el selector muestra "norden — dni" y el nombre en 2 filas
 const ANCHOS = {
     orden: "10%", paciente: "11%", documento: "10%", edad: "4%", sexo: "4%",
     subTotal: "7%", igv: "4%", total: "5%", codigo: "5%", analisis: "12%", monto: "6%",
@@ -24,7 +23,7 @@ const Dato = ({ titulo, valor }) => (
 );
 
 // esOtraSede(fila): true si su norden no es de Piérola; la fila se muestra tachada
-// onQuitar(fila): quita la orden completa; sin él no se muestra el botón
+// onQuitar(): quita la guía completa; sin él no se muestra el botón
 export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coincideDni, esOtraSede, onQuitar }) {
     const [primera] = filas;
     const completa = sinNorden === 0;
@@ -47,6 +46,11 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
                 <span className={`ml-auto inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${completa ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
                     {completa ? <><FontAwesomeIcon icon={faCheck} /> Completa</> : `${sinNorden} sin norden`}
                 </span>
+                {onQuitar && (
+                    <button type="button" onClick={onQuitar} aria-label={`Eliminar guía ${guia}`} className="inline-flex items-center gap-2 rounded border border-red-300 bg-white px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">
+                        <FontAwesomeIcon icon={faTrash} /> Eliminar guía
+                    </button>
+                )}
             </header>
 
             <div className="overflow-x-auto">
@@ -54,7 +58,6 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
                     <colgroup>
                         <col style={{ width: ANCHO_NORDEN }} />
                         {COLUMNAS_FILA.map((columna) => <col key={columna.key} style={{ width: ANCHOS[columna.key] }} />)}
-                        {onQuitar && <col style={{ width: ANCHO_QUITAR }} />}
                     </colgroup>
                     <thead>
                         <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wide text-slate-400">
@@ -64,11 +67,10 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
                                     {columna.titulo}
                                 </th>
                             ))}
-                            {onQuitar && <th className="px-2 py-2"><span className="sr-only">Quitar</span></th>}
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-slate-700">
-                        {filas.map((fila, i) => (
+                        {filas.map((fila) => (
                             <tr key={fila.id} className={esOtraSede(fila) ? "bg-red-50" : "hover:bg-bebe-50"}>
                                 <td className="px-4 py-3">{renderNorden(fila)}</td>
                                 {COLUMNAS_FILA.map((columna) => (
@@ -77,16 +79,6 @@ export default function TarjetaGuia({ guia, filas, sinNorden, renderNorden, coin
                                         {columna.key === "documento" && coincideDni(fila) && <CheckDni />}
                                     </td>
                                 ))}
-                                {onQuitar && (
-                                    <td className="px-2 py-3 text-center">
-                                        {/* Un botón por orden, en su primera fila */}
-                                        {filas.findIndex((otra) => otra.clave === fila.clave) === i && (
-                                            <button type="button" onClick={() => onQuitar(fila)} title="Quitar esta orden" aria-label={`Quitar orden ${fila.orden}`} className="px-1 text-gray-400 hover:text-red-600">
-                                                <FontAwesomeIcon icon={faTrash} />
-                                            </button>
-                                        )}
-                                    </td>
-                                )}
                             </tr>
                         ))}
                     </tbody>

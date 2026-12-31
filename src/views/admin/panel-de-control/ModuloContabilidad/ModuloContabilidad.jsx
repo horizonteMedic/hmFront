@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faClipboardCheck, faFileCirclePlus, faTags } from "@fortawesome/free-solid-svg-icons";
+import { faClipboardCheck, faFileCirclePlus, faFileInvoiceDollar, faTags } from "@fortawesome/free-solid-svg-icons";
 import { useAuthStore } from "../../../../store/auth";
 import SectionWithBack from "../ModuloSalud/SectionWithBack";
 import RegistroOrdenesExamen from "./RegistroOrdenesExamen/RegistroOrdenesExamen";
 import ValidacionOrdenes from "./ValidacionOrdenes/ValidacionOrdenes";
 import TarifarioSynlab from "./TarifarioSynlab/TarifarioSynlab";
+import FacturasPorCobrar from "./FacturasPorCobrar/FacturasPorCobrar";
 
 const sections = [
     { vista: "Registro Ordenes Examen", label: "Registro Órdenes Examen", icon: faFileCirclePlus, component: RegistroOrdenesExamen },
     // `vista` es la clave del permiso en el backend: no cambia aunque cambie el nombre visible
     { vista: "Validacion de Ordenes", label: "Gestión de Órdenes y Guías", icon: faClipboardCheck, component: ValidacionOrdenes },
     { vista: "Tarifario SynLab", label: "Tarifario SynLab", icon: faTags, component: TarifarioSynlab },
+    { vista: "Facturas por Cobrar", label: "Facturas por Cobrar", icon: faFileInvoiceDollar, component: FacturasPorCobrar },
 ];
 
 const ModuloContabilidad = () => {

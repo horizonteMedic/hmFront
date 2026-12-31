@@ -67,7 +67,7 @@ export default function ModalBuscarNorden({ fila, token, onSeleccionar, onClose 
     return (
         <ModalBase title="Buscar N° de orden" onClose={onClose} maxWidth="max-w-2xl">
             <p className="mb-2 text-sm text-gray-600">
-                Excel: <strong>{fila.paciente || "Sin nombre"}</strong> · Documento: {fila.documento || "sin documento"}
+                PDF: <strong>{fila.paciente || "Sin nombre"}</strong> · Documento: {fila.documento || "sin documento"}
             </p>
             <fieldset className="mb-2 flex flex-wrap gap-4 text-sm">
                 <legend className="sr-only">Buscar por</legend>
